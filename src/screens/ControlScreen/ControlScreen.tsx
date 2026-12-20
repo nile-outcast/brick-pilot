@@ -3,12 +3,7 @@ import { motorActions, useMotorStore } from '@/features/motor-control';
 import { Screen } from '@/shared/ui/Screen';
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import {
-  DriveButtons,
-  HubStatusBar,
-  MotorPortsBadge,
-  PowerSlider,
-} from './components';
+import { HubSearchPanel, HubStatusBar, MotorControlPanel } from './components';
 
 export function ControlScreen() {
   const status = useHubStore(state => state.status);
@@ -26,36 +21,33 @@ export function ControlScreen() {
   }, []);
 
   const isReady = status === 'ready';
-  const hasMotors = motorPorts.length > 0;
-  const canControl = isReady && hasMotors;
 
   return (
     <Screen>
       <View style={styles.content}>
-        <HubStatusBar
-          status={status}
-          devices={devices}
-          onScan={hubActions.scan}
-          onCancelScan={hubActions.cancelScan}
-          onConnect={hubActions.connect}
-          onDisconnect={hubActions.disconnect}
-        />
+        <HubStatusBar status={status} onDisconnect={hubActions.disconnect} />
 
-        <MotorPortsBadge motorPorts={motorPorts} isConnected={isReady} />
-
-        <PowerSlider
-          power={power}
-          onValueChange={motorActions.setPower}
-          disabled={!canControl}
-        />
-
-        <DriveButtons
-          direction={direction}
-          disabled={!canControl}
-          onStartForward={motorActions.startForward}
-          onStartBackward={motorActions.startBackward}
-          onStop={motorActions.stop}
-        />
+        <View style={styles.body}>
+          {isReady ? (
+            <MotorControlPanel
+              motorPorts={motorPorts}
+              power={power}
+              direction={direction}
+              onValueChange={motorActions.setPower}
+              onStartForward={motorActions.startForward}
+              onStartBackward={motorActions.startBackward}
+              onStop={motorActions.stop}
+            />
+          ) : (
+            <HubSearchPanel
+              status={status}
+              devices={devices}
+              onScan={hubActions.scan}
+              onCancelScan={hubActions.cancelScan}
+              onConnect={hubActions.connect}
+            />
+          )}
+        </View>
       </View>
     </Screen>
   );
@@ -63,6 +55,9 @@ export function ControlScreen() {
 
 const styles = StyleSheet.create({
   content: {
+    flex: 1,
+  },
+  body: {
     flex: 1,
     justifyContent: 'center',
   },

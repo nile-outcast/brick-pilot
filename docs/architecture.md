@@ -32,8 +32,9 @@ App.tsx                     вход, провайдеры, корневой э�
 src/
   screens/
     ControlScreen/
-      ControlScreen.tsx     сборка экрана: стор + действия
-      components/           HubStatusBar, MotorPortsBadge, PowerSlider, DriveButtons
+      ControlScreen.tsx     сборка экрана: статус хаба + поиск или управление мотором
+      components/           HubStatusBar, HubSearchPanel, MotorControlPanel,
+                            MotorPortsBadge, PowerSlider, DriveButtons
       index.ts              публичный вход
   features/
     hub-connection/
@@ -89,6 +90,12 @@ UI (ControlScreen)
 Ключевое правило: **источник истины для UI — Zustand-сторы**. Сервисы вне React
 пишут в сторы через сеттеры (`setHubStatus`, `setMotorPower`, ...), компоненты
 читают их селекторами. Состояние не дублируется в `useState`.
+
+Экран собирает три части по статусу хаба: `HubStatusBar` (вверху, всегда) показывает
+статус подключения и кнопку «Отключиться» при `ready`; при `ready` ниже рендерится
+`MotorControlPanel` (`MotorPortsBadge`, а при найденных моторах — `PowerSlider` и
+`DriveButtons`), иначе — `HubSearchPanel` с кнопкой «Найти хаб», списком найденных
+хабов и кнопкой «Остановить поиск».
 
 ## Состояние
 
