@@ -13,12 +13,19 @@
  * - 0x24 = generic sensor
  */
 
-export type PortDeviceType = 'motor' | 'tilt' | 'motion' | 'generic' | 'unknown';
+import type { Nullable } from 'typescript-extended-types';
+
+export type PortDeviceType =
+  | 'motor'
+  | 'tilt'
+  | 'motion'
+  | 'generic'
+  | 'unknown';
 
 export interface PortEvent {
   port: number;
   attached: boolean;
-  deviceType: PortDeviceType | null;
+  deviceType: Nullable<PortDeviceType>;
 }
 
 const DEVICE_TYPES: Record<number, PortDeviceType> = {
@@ -35,7 +42,7 @@ const EXTERNAL_PORTS = new Set([1, 2]);
  * Parse Port Type notification event.
  * Returns null if event is invalid or from internal port.
  */
-export function parsePortTypeEvent(bytes: Uint8Array): PortEvent | null {
+export function parsePortTypeEvent(bytes: Uint8Array): Nullable<PortEvent> {
   if (bytes.length < 2) return null;
 
   const port = bytes[0];

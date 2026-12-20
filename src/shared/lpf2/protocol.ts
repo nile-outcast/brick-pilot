@@ -1,4 +1,5 @@
 import { Buffer } from 'buffer';
+import type { Maybe } from 'typescript-extended-types';
 
 /**
  * LPF2 (LEGO WeDo 2.0) BLE protocol constants and utilities.
@@ -61,7 +62,7 @@ export const fromBase64 = (base64: string): Uint8Array =>
  * Check if device name matches known LPF2/WeDo hub patterns.
  * Hub may rename itself after first connection (e.g., "u0001").
  */
-export const isLikelyHubName = (name?: string | null): boolean => {
+export const isLikelyHubName = (name?: Maybe<string>): boolean => {
   if (!name) return false;
   const n = name.trim().toLowerCase();
   return n.includes('lpf2') || n.includes('wedo') || n === 'u0001';

@@ -1,8 +1,9 @@
 import {
-  TICK_INTERVAL,
   RAMP_STEP,
   REVERSE_PAUSE,
-} from '../../../shared/config/constants';
+  TICK_INTERVAL,
+} from '@/shared/config/constants';
+import type { Nullable } from 'typescript-extended-types';
 
 /**
  * Motor control direction.
@@ -77,7 +78,7 @@ export class MotorController {
    * Process one tick of the control loop.
    * Returns signed power to send, or null if no command should be sent.
    */
-  tick(now: number): number | null {
+  tick(now: number): Nullable<number> {
     // Reverse pause: send a single stop command and wait
     if (now < this.reverseUntil) {
       if (this.lastSentPower !== 0) {

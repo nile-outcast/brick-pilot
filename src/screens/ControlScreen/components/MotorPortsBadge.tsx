@@ -2,11 +2,14 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 interface MotorPortsBadgeProps {
-  motorPorts: number[];
+  motorPorts: Array<number>;
   isConnected: boolean;
 }
 
-export function MotorPortsBadge({ motorPorts, isConnected }: MotorPortsBadgeProps) {
+export function MotorPortsBadge({
+  motorPorts,
+  isConnected,
+}: MotorPortsBadgeProps) {
   if (!isConnected) {
     return null;
   }

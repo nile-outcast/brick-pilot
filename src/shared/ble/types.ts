@@ -1,3 +1,5 @@
+import type { Maybe } from 'typescript-extended-types';
+
 /**
  * BLE connection status for the hub.
  */
@@ -15,8 +17,8 @@ export type HubStatus =
  */
 export interface HubDevice {
   id: string;
-  name?: string | null;
-  rssi?: number | null;
+  name?: Maybe<string>;
+  rssi?: Maybe<number>;
 }
 
 /**
