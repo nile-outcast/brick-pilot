@@ -34,7 +34,7 @@ export function DriveButtons({
         <Text style={styles.buttonText}>Назад</Text>
       </Pressable>
 
-      <Pressable
+      {/* <Pressable
         style={({ pressed }) => [
           styles.button,
           styles.stop,
@@ -45,7 +45,7 @@ export function DriveButtons({
         onPress={onStop}
       >
         <Text style={styles.buttonText}>Стоп</Text>
-      </Pressable>
+      </Pressable> */}
 
       <Pressable
         style={({ pressed }) => [
