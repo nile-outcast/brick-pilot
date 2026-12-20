@@ -1,11 +1,12 @@
+import type { HubDevice, HubStatus } from '@/shared/ble/types';
+import { Button } from '@/shared/ui/Button';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { HubDevice, HubStatus } from '../../../shared/ble/types';
-import { Button } from '../../../shared/ui/Button';
+import { isDefined } from 'typescript-extended-types';
 
 interface HubStatusBarProps {
   status: HubStatus;
-  devices: HubDevice[];
+  devices: Array<HubDevice>;
   onScan: () => void;
   onCancelScan: () => void;
   onConnect: (deviceId: string) => void;
@@ -53,7 +54,7 @@ export function HubStatusBar({
         <Text style={styles.statusText}>{STATUS_LABELS[status]}</Text>
       </View>
 
-      {isScanning && (
+      {(isScanning || devices.length > 0) && (
         <View style={styles.devicesList}>
           {devices.length === 0 ? (
             <Text style={styles.emptyText}>Хабы не найдены</Text>
@@ -67,7 +68,7 @@ export function HubStatusBar({
                 <Text style={styles.deviceName}>
                   {device.name ?? 'Unknown'}
                 </Text>
-                {device.rssi != null && (
+                {isDefined(device.rssi) && (
                   <Text style={styles.deviceRssi}>{device.rssi} dBm</Text>
                 )}
               </Pressable>

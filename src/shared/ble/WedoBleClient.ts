@@ -1,12 +1,6 @@
-import { Platform } from 'react-native';
-import {
-  BleManager,
-  Characteristic,
-  ConnectionPriority,
-  Device,
-  State,
-} from 'react-native-ble-plx';
-import { parsePortTypeEvent, PortEvent } from '../lpf2/portType';
+import { SCAN_TIMEOUT } from '@/shared/config/constants';
+import type { PortEvent } from '@/shared/lpf2/portType';
+import { parsePortTypeEvent } from '@/shared/lpf2/portType';
 import {
   buildMotorCommand,
   CHAR_OUTPUT_COMMAND,
@@ -17,32 +11,32 @@ import {
   isLikelyHubName,
   toBase64,
   WEDO_SERVICE,
-} from '../lpf2/protocol';
-import { HubDevice, HubStatus } from './types';
-
-/** Scan timeout in milliseconds */
-const SCAN_TIMEOUT = 12000;
+} from '@/shared/lpf2/protocol';
+import { Platform } from 'react-native';
+import type { Characteristic, Device } from 'react-native-ble-plx';
+import { BleManager, ConnectionPriority, State } from 'react-native-ble-plx';
+import type { Nullable } from 'typescript-extended-types';
+import { isDefined, isNullish } from 'typescript-extended-types';
+import {
+  resetHubStore,
+  setHubDevices,
+  setHubMotorPorts,
+  setHubStatus,
+  useHubStore,
+} from './hubStore';
+import type { HubDevice } from './types';
 
 /**
  * WedoBleClient - singleton BLE transport for LPF2/WeDo 2.0 hub.
  * Handles scanning, connection, port detection, and motor command writing.
- * Motor ramp/reverse/heartbeat logic lives in MotorController (features/motor-control).
+ * Writes state into hubStore; motor ramp/reverse/heartbeat logic lives in MotorService.
  */
 class WedoBleClient {
   private bleManager: BleManager;
-  private device: Device | null = null;
-  private outputCharacteristic: Characteristic | null = null;
-  private status: HubStatus = 'idle';
-  private devices: HubDevice[] = [];
+  private device: Nullable<Device> = null;
+  private outputCharacteristic: Nullable<Characteristic> = null;
   private motorPorts: Set<number> = new Set();
-  private scanTimeout: ReturnType<typeof setTimeout> | null = null;
-  private busy = false;
-
-  // Callbacks
-  private onStatusChange?: (status: HubStatus) => void;
-  private onDevicesChange?: (devices: HubDevice[]) => void;
-  private onMotorPortsChange?: (ports: number[]) => void;
-  private onDisconnect?: () => void;
+  private scanTimeout: Nullable<ReturnType<typeof setTimeout>> = null;
 
   constructor() {
     this.bleManager = new BleManager();
@@ -55,7 +49,7 @@ class WedoBleClient {
   async initialize(): Promise<void> {
     const state = await this.bleManager.state();
     if (state !== State.PoweredOn) {
-      this.setStatus('bluetooth_off');
+      setHubStatus('bluetooth_off');
     }
   }
 
@@ -64,110 +58,61 @@ class WedoBleClient {
    */
   private setupStateListener(): void {
     this.bleManager.onStateChange(state => {
-      if (state === State.PoweredOn && this.status === 'bluetooth_off') {
-        this.setStatus('idle');
+      const status = useHubStore.getState().status;
+      if (state === State.PoweredOn && status === 'bluetooth_off') {
+        setHubStatus('idle');
       } else if (state !== State.PoweredOn) {
-        this.setStatus('bluetooth_off');
+        setHubStatus('bluetooth_off');
         this.cleanup();
       }
     }, true);
   }
 
-  /**
-   * Set status and notify listeners.
-   */
-  private setStatus(status: HubStatus): void {
-    this.status = status;
-    this.onStatusChange?.(status);
-  }
-
-  setStatusCallback(callback: (status: HubStatus) => void): void {
-    this.onStatusChange = callback;
-  }
-
-  setDevicesCallback(callback: (devices: HubDevice[]) => void): void {
-    this.onDevicesChange = callback;
-  }
-
-  setMotorPortsCallback(callback: (ports: number[]) => void): void {
-    this.onMotorPortsChange = callback;
-  }
-
-  setDisconnectCallback(callback: () => void): void {
-    this.onDisconnect = callback;
-  }
-
-  getStatus(): HubStatus {
-    return this.status;
-  }
-
-  /**
-   * Mark permission denied (called by hook when runtime permission is refused).
-   */
-  markPermissionDenied(): void {
-    this.setStatus('permission_denied');
-  }
-
-  getDevices(): HubDevice[] {
-    return this.devices;
-  }
-
-  getMotorPorts(): number[] {
-    return Array.from(this.motorPorts);
-  }
-
   isReady(): boolean {
-    return this.status === 'ready' && this.device !== null;
-  }
-
-  isBusy(): boolean {
-    return this.busy;
+    return useHubStore.getState().status === 'ready' && isDefined(this.device);
   }
 
   /**
    * Start scanning for LPF2/WeDo hubs.
    */
   async startScan(): Promise<void> {
-    if (this.status === 'scanning') return;
+    if (useHubStore.getState().status === 'scanning') return;
 
-    this.setStatus('scanning');
-    this.devices = [];
-    this.onDevicesChange?.(this.devices);
+    setHubStatus('scanning');
+    setHubDevices([]);
 
-    this.bleManager.startDeviceScan(
+    await this.bleManager.startDeviceScan(
       null, // Scan all devices, filter by name locally
       { allowDuplicates: false },
       (error, device) => {
         if (error) {
           console.error('[WedoBleClient] Scan error:', error);
           this.stopScan();
-          this.setStatus('error');
+          setHubStatus('error');
           return;
         }
 
-        if (device) {
-          const name = device?.localName ?? device?.name;
+        if (isNullish(device)) return;
 
-          if (isLikelyHubName(name)) {
-            const hubDevice: HubDevice = {
-              id: device.id,
-              name,
-              rssi: device.rssi,
-            };
+        const name = device.localName ?? device.name;
+        if (!isLikelyHubName(name)) return;
 
-            if (!this.devices.find(d => d.id === device.id)) {
-              this.devices = [...this.devices, hubDevice];
-              this.onDevicesChange?.(this.devices);
-            }
-          }
-        }
+        const devices = useHubStore.getState().devices;
+        if (devices.some(d => d.id === device.id)) return;
+
+        const hubDevice: HubDevice = {
+          id: device.id,
+          name,
+          rssi: device.rssi,
+        };
+        setHubDevices([...devices, hubDevice]);
       },
     );
 
     this.scanTimeout = setTimeout(() => {
       this.stopScan();
-      if (this.devices.length === 0) {
-        this.setStatus('idle');
+      if (useHubStore.getState().devices.length === 0) {
+        setHubStatus('idle');
       }
     }, SCAN_TIMEOUT);
   }
@@ -181,8 +126,8 @@ class WedoBleClient {
       this.scanTimeout = null;
     }
     this.bleManager.stopDeviceScan();
-    if (this.status === 'scanning') {
-      this.setStatus('idle');
+    if (useHubStore.getState().status === 'scanning') {
+      setHubStatus('idle');
     }
   }
 
@@ -191,7 +136,8 @@ class WedoBleClient {
    */
   async connect(deviceId: string): Promise<void> {
     this.stopScan();
-    this.setStatus('connecting');
+    setHubDevices([]);
+    setHubStatus('connecting');
 
     try {
       const device = await this.bleManager.connectToDevice(deviceId, {
@@ -220,7 +166,7 @@ class WedoBleClient {
       this.outputCharacteristic =
         characteristics.find(c => c.uuid === CHAR_OUTPUT_COMMAND) ?? null;
 
-      if (!this.outputCharacteristic) {
+      if (isNullish(this.outputCharacteristic)) {
         throw new Error('Output characteristic not found');
       }
 
@@ -231,14 +177,14 @@ class WedoBleClient {
         this.handleDisconnect();
       });
 
-      // Safety: send stop right after connecting
-      await this.sendMotorCommand(0);
+      setHubStatus('ready');
 
-      this.setStatus('ready');
+      // Safety: send stop right after connecting
+      await this.writeMotorPower(0);
     } catch (error) {
       console.error('[WedoBleClient] Connection error:', error);
       this.cleanup();
-      this.setStatus('error');
+      setHubStatus('error');
       throw error;
     }
   }
@@ -247,7 +193,7 @@ class WedoBleClient {
    * Subscribe to Port Type characteristic for auto-detection.
    */
   private async subscribeToPortType(): Promise<void> {
-    if (!this.device) return;
+    if (isNullish(this.device)) return;
 
     try {
       const characteristics = await this.device.characteristicsForService(
@@ -255,7 +201,7 @@ class WedoBleClient {
       );
       const portTypeChar = characteristics.find(c => c.uuid === CHAR_PORT_TYPE);
 
-      if (portTypeChar) {
+      if (isDefined(portTypeChar)) {
         this.bleManager.monitorCharacteristicForDevice(
           this.device.id,
           CONTROLLER_SERVICE,
@@ -281,7 +227,7 @@ class WedoBleClient {
    * Subscribe to Sensor Value characteristic.
    */
   private async subscribeToSensorValue(): Promise<void> {
-    if (!this.device) return;
+    if (isNullish(this.device)) return;
 
     try {
       const characteristics = await this.device.characteristicsForService(
@@ -291,7 +237,7 @@ class WedoBleClient {
         c => c.uuid === CHAR_SENSOR_VALUE,
       );
 
-      if (sensorChar) {
+      if (isDefined(sensorChar)) {
         this.bleManager.monitorCharacteristicForDevice(
           this.device.id,
           WEDO_SERVICE,
@@ -317,7 +263,7 @@ class WedoBleClient {
       this.motorPorts.delete(event.port);
     }
 
-    this.onMotorPortsChange?.(this.getMotorPorts());
+    setHubMotorPorts(Array.from(this.motorPorts).sort((a, b) => a - b));
   }
 
   /**
@@ -325,8 +271,7 @@ class WedoBleClient {
    */
   private handleDisconnect(): void {
     this.cleanup();
-    this.setStatus('idle');
-    this.onDisconnect?.();
+    setHubStatus('idle');
   }
 
   /**
@@ -336,24 +281,23 @@ class WedoBleClient {
     this.device = null;
     this.outputCharacteristic = null;
     this.motorPorts.clear();
-    this.onMotorPortsChange?.([]);
-    this.busy = false;
+    setHubMotorPorts([]);
   }
 
   /**
    * Disconnect from the device.
    */
   async disconnect(): Promise<void> {
-    if (this.device) {
+    if (isDefined(this.device)) {
       try {
-        await this.sendMotorCommand(0);
+        await this.writeMotorPower(0);
         await this.device.cancelConnection();
       } catch {
         // Ignore errors during disconnect
       }
     }
     this.cleanup();
-    this.setStatus('idle');
+    setHubStatus('idle');
   }
 
   /**
@@ -361,13 +305,19 @@ class WedoBleClient {
    * Returns true if the command was written successfully.
    */
   async sendMotorCommand(power: number): Promise<boolean> {
-    if (!this.device || !this.isReady()) return false;
-    if (this.busy) return false;
+    if (!this.isReady()) return false;
+    return this.writeMotorPower(power);
+  }
 
-    this.busy = true;
+  /**
+   * Write motor power without checking connection status
+   * (used during connect for the initial stop and during disconnect).
+   */
+  private async writeMotorPower(power: number): Promise<boolean> {
+    if (isNullish(this.device)) return false;
 
     try {
-      const ports = this.getMotorPorts();
+      const ports = Array.from(this.motorPorts);
       // If no motor ports detected yet, fall back to default port 1
       const targetPorts = ports.length > 0 ? ports : [1];
 
@@ -387,8 +337,6 @@ class WedoBleClient {
     } catch (error) {
       console.error('[WedoBleClient] Write error:', error);
       return false;
-    } finally {
-      this.busy = false;
     }
   }
 
@@ -396,18 +344,20 @@ class WedoBleClient {
    * Destroy the client and clean up all resources.
    */
   destroy(): void {
+    this.cleanup();
+    resetHubStore();
     this.bleManager.destroy();
   }
 }
 
 // Singleton instance
-let instance: WedoBleClient | null = null;
+let instance: Nullable<WedoBleClient> = null;
 
 /**
  * Get the singleton WedoBleClient instance.
  */
 export function getWedoClient(): WedoBleClient {
-  if (!instance) {
+  if (isNullish(instance)) {
     instance = new WedoBleClient();
   }
   return instance;

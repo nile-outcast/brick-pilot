@@ -1,38 +1,32 @@
-import React from 'react';
+import { hubActions, useHubStore } from '@/features/hub-connection';
+import { motorActions, useMotorStore } from '@/features/motor-control';
+import { Screen } from '@/shared/ui/Screen';
+import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Screen } from '../../shared/ui/Screen';
-import { useHubConnection } from '../../features/hub-connection';
-import { useMotorControl } from '../../features/motor-control';
 import {
+  DriveButtons,
   HubStatusBar,
   MotorPortsBadge,
   PowerSlider,
-  DriveButtons,
 } from './components';
 
 export function ControlScreen() {
-  const {
-    status,
-    devices,
-    motorPorts,
-    scan,
-    cancelScan,
-    connect,
-    disconnect,
-  } = useHubConnection();
+  const status = useHubStore(state => state.status);
+  const devices = useHubStore(state => state.devices);
+  const motorPorts = useHubStore(state => state.motorPorts);
+
+  const power = useMotorStore(state => state.power);
+  const direction = useMotorStore(state => state.direction);
+
+  useEffect(() => {
+    hubActions.initialize();
+    motorActions.start();
+
+    return () => motorActions.dispose();
+  }, []);
 
   const isReady = status === 'ready';
   const hasMotors = motorPorts.length > 0;
-
-  const {
-    power,
-    setPower,
-    direction,
-    startForward,
-    startBackward,
-    stop,
-  } = useMotorControl(isReady);
-
   const canControl = isReady && hasMotors;
 
   return (
@@ -41,26 +35,26 @@ export function ControlScreen() {
         <HubStatusBar
           status={status}
           devices={devices}
-          onScan={scan}
-          onCancelScan={cancelScan}
-          onConnect={connect}
-          onDisconnect={disconnect}
+          onScan={hubActions.scan}
+          onCancelScan={hubActions.cancelScan}
+          onConnect={hubActions.connect}
+          onDisconnect={hubActions.disconnect}
         />
 
         <MotorPortsBadge motorPorts={motorPorts} isConnected={isReady} />
 
         <PowerSlider
           power={power}
-          onValueChange={setPower}
+          onValueChange={motorActions.setPower}
           disabled={!canControl}
         />
 
         <DriveButtons
           direction={direction}
           disabled={!canControl}
-          onStartForward={startForward}
-          onStartBackward={startBackward}
-          onStop={stop}
+          onStartForward={motorActions.startForward}
+          onStartBackward={motorActions.startBackward}
+          onStop={motorActions.stop}
         />
       </View>
     </Screen>
