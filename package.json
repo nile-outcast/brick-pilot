@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "start": "react-native start",
+    "start:fresh": "sh scripts/metro-restart.sh",
     "test": "jest",
     "ts-check": "tsc --noEmit"
   },

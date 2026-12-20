@@ -30,11 +30,15 @@ JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home npm run an
 После изменений в `babel.config.js`, `tsconfig.json` или `jest.config.js` перезапустите
 Metro с очисткой кеша: `npm start -- --reset-cache`.
 
+Если Metro не стартует с `EADDRINUSE: address already in use :::8081`, значит предыдущий
+сервер не завершился — `npm run start:fresh` остановит его и поднимет новый.
+
 ## Команды
 
 | Команда | Что делает |
 | --- | --- |
 | `npm start` | Metro |
+| `npm run start:fresh` | перезапуск Metro: освобождает порт 8081 и поднимает сервер заново |
 | `npm run android` | сборка и запуск debug на устройстве |
 | `npm run ts-check` | `tsc --noEmit` |
 | `npm run lint` / `npm run lint:fix` | ESLint |
