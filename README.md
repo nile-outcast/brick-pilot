@@ -1,113 +1,61 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# BrickPilot
 
-# Getting Started
+Мобильный пульт для конструктора Robo Master STEAM (клон LEGO WeDo 2.0, протокол LPF2).
+React Native (bare CLI) + TypeScript, только Android. Управление моторами по BLE:
+удержание кнопок «Вперёд»/«Назад», слайдер мощности, автоопределение портов.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Требования
 
-## Step 1: Start Metro
+- Node.js 22.11+ (проверено на Node 24);
+- JDK 17 (проверено на Zulu 17);
+- Android SDK с buildTools 37.0.0, NDK 28.2.13676358;
+- Android-устройство с поддержкой BLE (Android 7.0+, API 24) и включённой отладкой по USB.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+Проект собирается только под Android; iOS не поддерживается и не проверяется.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
-
-```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
-```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
+## Запуск
 
 ```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+npm install
+npm start           # Metro
+npm run android     # сборка и запуск debug на подключённом устройстве
 ```
 
-### iOS
-
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
+Если Gradle не видит JDK 17, задайте путь явно:
 
 ```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
+JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home npm run android
 ```
 
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
+После изменений в `babel.config.js`, `tsconfig.json` или `jest.config.js` перезапустите
+Metro с очисткой кеша: `npm start -- --reset-cache`.
 
-```sh
-npx react-native spm update
-```
+## Команды
 
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
+| Команда | Что делает |
+| --- | --- |
+| `npm start` | Metro |
+| `npm run android` | сборка и запуск debug на устройстве |
+| `npm run ts-check` | `tsc --noEmit` |
+| `npm run lint` / `npm run lint:fix` | ESLint |
+| `npm test` | Jest |
 
-```sh
-npx react-native spm add --deintegrate
-```
+## Документация
 
-#### Using CocoaPods instead
+- [docs/lpf2-protocol.md](docs/lpf2-protocol.md) — справочник протокола LPF2 / WeDo 2.0:
+  UUID, форматы команд, сенсоры, уведомления. **Источник истины по протоколу.**
+- [docs/architecture.md](docs/architecture.md) — слои, поток данных, тайминги моторов,
+  сборка под Android, грабли и таблица «возможность протокола → статус в BrickPilot».
+- [.kodarules](.kodarules) — правила кода проекта (типы, импорты, структура, команды).
 
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
+Перед правками BLE-транспорта, протокола или управления моторами читайте оба
+документа из `docs/`: справочник описывает возможности хаба, архитектурный —
+как они реализованы сейчас.
 
-```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
-```
+## Как это работает
 
-To switch an existing app from Swift Package Manager to CocoaPods, run:
+Приложение — пульт: кнопки «Вперёд»/«Назад» работают на удержание, мощность задаётся
+слайдером. Порты с моторами определяются автоматически по уведомлениям Port Type;
+если моторов два, команда отправляется на оба. При отпускании кнопки, потере
+соединения или сворачивании приложения мотор останавливается.
 
-```sh
-npx react-native spm deinit
-bundle install
-cd ios && bundle exec pod install
-```
-
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
