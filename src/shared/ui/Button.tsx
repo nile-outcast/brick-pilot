@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  ViewStyle,
-  TextStyle,
-  PressableProps,
-} from 'react-native';
+import type { PressableProps, TextStyle, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 interface ButtonProps extends PressableProps {
   title: string;
@@ -36,7 +30,8 @@ export function Button({
         disabled && styles.disabled,
         style,
       ]}
-      {...rest}>
+      {...rest}
+    >
       <Text style={[styles.text, textStyle]}>{title}</Text>
     </Pressable>
   );

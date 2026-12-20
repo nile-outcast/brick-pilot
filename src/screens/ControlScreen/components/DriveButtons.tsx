@@ -1,6 +1,6 @@
+import type { MotorDirection } from '@/features/motor-control';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MotorDirection } from '../../../features/motor-control';
 
 interface DriveButtonsProps {
   direction: MotorDirection;
