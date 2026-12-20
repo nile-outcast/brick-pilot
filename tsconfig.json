@@ -1,6 +1,8 @@
 {
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
+    // Запрещает синтаксис, который нельзя стереть: enum, namespaces, parameter properties.
+    "erasableSyntaxOnly": true,
     "paths": {
       "@/*": ["./src/*"]
     }

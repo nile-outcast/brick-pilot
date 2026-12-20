@@ -1,0 +1,83 @@
+Проект BrickPilot: мобильное приложение на React Native (bare CLI) + TypeScript.
+Радиоуправление конструктора Robo Master STEAM (LEGO WeDo 2.0, LPF2) по BLE.
+Стек: React 19, React Native 0.89, Zustand 5, react-native-ble-plx 3, TypeScript 6.
+Целевая платформа — только Android; код для iOS не поддерживаем и не проверяем.
+
+Эти требования важнее стиля соседнего кода: если в редактируемом файле написано иначе, пиши по правилам, а не по образцу файла.
+
+ТИПЫ — обязательны в любом создаваемом и изменяемом коде (src):
+1. Значение, которое может быть null, описывай только через `Nullable<T>` из 'typescript-extended-types'.
+   `Maybe<T>` — когда допустимы и null, и undefined; `Optional<T>` — когда значение только undefined.
+   Запрещено писать вручную `T | null`, `T | undefined` и `T | null | undefined` в собственных типах.
+   Исключение: типы, целиком приходящие из внешнего API (react-native-ble-plx, React Native,
+   Node) — их не переписываем, но в своих полях и сигнатурах используем обёртки.
+2. Массивы описывай только как `Array<T>`. Запрещено `T[]`.
+3. Проверку отсутствующего значения делай только гвардами `isNullish`, `isDefined` и т.д.
+   из 'typescript-extended-types'. Запрещено вручную `value === null`, `value !== null`,
+   `value === undefined`, `value !== undefined` (в т.ч. `!= null`). Для проверки значения —
+   `isString`, `isNumber`, `isBoolean`, `isObject`, `isOneOf`.
+4. Нативные `enum` запрещены (`erasableSyntaxOnly`): используй union-типы или `as const` + union.
+5. Типы импортируй через `import type` (отдельным выражением, не в общем списке значений).
+
+ПРИМЕРЫ:
+```ts
+// ✅
+data: Nullable<HubDevice>
+ports: Array<number>
+if (isDefined(device)) { ... }
+const MOTOR_TYPES = ['motor', 'tilt'] as const;
+type MotorType = (typeof MOTOR_TYPES)[number];
+
+// ❌
+data: HubDevice | null
+ports: number[]
+if (device !== null) { ... }
+enum MotorType { Motor, Tilt }
+```
+
+ОБОРОТНЫЕ ПРАВИЛА:
+- Перед тем как показать результат, перечитай свой код и устрани нарушения пунктов 1–5.
+- Не переписывай существующую логику «по пути»: точечные правки, без лишнего рефакторинга и переименований.
+- Не добавляй зависимости без явного запроса.
+- Не делай git commit / push без явного запроса.
+- Не меняй поведение протокола LPF2 и тайминги моторов без явного запроса.
+
+СТРУКТУРА (слои сверху вниз):
+- `App.tsx` — вход приложения, провайдеры и корневой экран.
+- `src/screens/` — экраны: `ControlScreen/` с компонентами в `components/`, публичный вход через `index.ts`.
+- `src/features/` — фичи со своим состоянием: `hub-connection/` (подключение к хабу),
+  `motor-control/` (управление моторами). Внутри слайса: `model/` (стор, действия, сервисы),
+  публичный вход через `index.ts` слайса. Глубокие импорты в обход `index.ts` запрещены.
+- `src/shared/` — переиспользуемое без знания о фичах: `ble/` (транспорт, сторы, типы, права),
+  `lpf2/` (протокол и парсинг портов), `ui/` (базовые компоненты), `config/` (константы).
+  Barrel-файлов в `shared` нет: импортируй конкретный модуль (`@/shared/ble/types`).
+
+ИМПОРТЫ:
+- Между слоями и между слайсами — только алиас `@/` (например `@/features/motor-control`,
+  `@/shared/ble/types`). Относительные пути вида `../../features/...` запрещены.
+- Внутри одного слайса (один каталог `src/features/<name>` или `src/screens/<Name>`) —
+  относительные пути.
+- Слои импортируют только вниз: `screens → features → shared`.
+  Обратные импорты и cross-imports внутри слоя (`features` → другая `features`) запрещены:
+  связку собирает экран.
+- Импорт из фичи — только через её публичный `index.ts`.
+- Смешанный импорт (`import { x, type T }`) разводи на `import` и `import type`.
+
+СОСТОЯНИЕ И СЕРВИСЫ:
+- Источник истины для UI — Zustand-сторы (`hubStore`, `motorStore`); компоненты читают их селекторами.
+- Императивная работа с BLE и таймерами живёт в сервисах вне React (`WedoBleClient`, `MotorService`),
+  которые пишут в сторы через сеттеры. Не дублируй состояние из стора в локальном `useState`.
+- Логику моторов держи в чистом `MotorController` (без таймеров и BLE), чтобы её можно было тестировать.
+
+КОМАНДЫ:
+- `npm start` — Metro
+- `npm run android` — сборка и запуск debug на подключённом Android-устройстве
+- `npm run lint` / `npm run lint:fix` — ESLint (legacy `.eslintrc.js`)
+- `npm run ts-check` — `tsc --noEmit`
+- `npm test` — Jest
+
+ОФОРМЛЕНИЕ:
+- Prettier: одинарные кавычки, `trailingComma: 'all'`, `arrowParens: 'avoid'`, точка с запятой.
+- Форматирование применяется при сохранении в редакторе — правь так, будто оно уже применено.
+- Комментарии в коде — на английском (как в существующих файлах).
+- Проверка результата: `npm run ts-check`, `npm run lint` и `npm test` должны проходить без ошибок.
