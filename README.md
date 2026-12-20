@@ -33,6 +33,13 @@ Metro с очисткой кеша: `npm start -- --reset-cache`.
 Если Metro не стартует с `EADDRINUSE: address already in use :::8081`, значит предыдущий
 сервер не завершился — `npm run start:fresh` остановит его и поднимет новый.
 
+При отладке по Wi-Fi телефон при блокировке экрана теряет сеть, и Android выдаёт
+беспроводной отладке новый порт. `npm run adb:connect` находит устройство заново
+(mDNS adb, при неудаче — системный Bonjour через `dns-sd`), подключается и
+восстанавливает `adb reverse` для Metro — порт вводить не нужно. Если телефон не
+объявляет себя в сети, адрес можно передать вручную:
+`ADB_ADDRESS=192.168.1.52:44731 npm run adb:connect`.
+
 ## Команды
 
 | Команда | Что делает |
@@ -40,6 +47,7 @@ Metro с очисткой кеша: `npm start -- --reset-cache`.
 | `npm start` | Metro |
 | `npm run start:fresh` | перезапуск Metro: освобождает порт 8081 и поднимает сервер заново |
 | `npm run android` | сборка и запуск debug на устройстве |
+| `npm run adb:connect` | переподключение по Wi-Fi: находит устройство через mDNS и восстанавливает туннель Metro |
 | `npm run ts-check` | `tsc --noEmit` |
 | `npm run lint` / `npm run lint:fix` | ESLint |
 | `npm test` | Jest |
