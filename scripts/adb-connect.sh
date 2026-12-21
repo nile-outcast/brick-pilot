@@ -50,11 +50,27 @@ connected_devices() {
   adb devices 2>/dev/null | awk 'NR > 1 && $2 == "device" {print $1}' || true
 }
 
+# adb auto-connects the mDNS service under a second serial (adb-XXXX._adb-
+# tls-connect._tcp) pointing at the same phone. With two entries for one device
+# `adb reverse` fails with "more than one device", so drop the duplicate.
+drop_duplicate() {
+  for serial in $(connected_devices); do
+    case "$serial" in
+      adb-*._adb-tls-connect._tcp)
+        echo "Dropping duplicate connection: $serial"
+        adb disconnect "$serial" >/dev/null 2>&1 || true
+        ;;
+    esac
+  done
+}
+
 restore_reverse() {
-  if adb reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT" >/dev/null 2>&1; then
+  serial=$1
+  if adb -s "$serial" reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT" >/dev/null 2>&1; then
     echo "Metro tunnel is ready: tcp:$METRO_PORT -> tcp:$METRO_PORT"
   else
     echo "Failed to set up adb reverse on port $METRO_PORT" >&2
+    exit 1
   fi
 }
 
@@ -88,5 +104,8 @@ if [ -z "$(connected_devices)" ]; then
   exit 1
 fi
 
-echo "Connected devices: $(connected_devices | tr '\n' ' ')"
-restore_reverse
+drop_duplicate
+
+serial=$(connected_devices | head -1)
+echo "Connected device: $serial"
+restore_reverse "$serial"
