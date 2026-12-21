@@ -46,27 +46,56 @@ bonjour_address() {
     sed 's/\.:\([0-9][0-9]*\)$/:\1/'
 }
 
-connected_devices() {
+online_serials() {
   adb devices 2>/dev/null | awk 'NR > 1 && $2 == "device" {print $1}' || true
 }
 
-# adb auto-connects the mDNS service under a second serial (adb-XXXX._adb-
-# tls-connect._tcp) pointing at the same phone. With two entries for one device
-# `adb reverse` fails with "more than one device", so drop the duplicate.
-drop_duplicate() {
-  for serial in $(connected_devices); do
+offline_serials() {
+  adb devices 2>/dev/null | awk 'NR > 1 && $2 == "offline" {print $1}' || true
+}
+
+device_serial() {
+  adb -s "$1" shell getprop ro.serialno 2>/dev/null | tr -d '\r' || true
+}
+
+# Several adb entries can point at the same phone at once: the mDNS service is
+# auto-connected under `adb-XXXX._adb-tls-connect._tcp`, and a leftover `tcpip 5555`
+# entry may still be alive. With more than one entry `adb reverse` fails with
+# "more than one device", so keep only the serial we just connected to.
+drop_same_device() {
+  keep=$1
+  keep_id=$(device_serial "$keep")
+
+  for serial in $(online_serials); do
+    [ "$serial" = "$keep" ] && continue
+
+    drop=no
     case "$serial" in
-      adb-*._adb-tls-connect._tcp)
-        echo "Dropping duplicate connection: $serial"
-        adb disconnect "$serial" >/dev/null 2>&1 || true
+      adb-*._adb-tls-connect._tcp) drop=yes ;;
+      *)
+        if [ -n "$keep_id" ] && [ "$(device_serial "$serial")" = "$keep_id" ]; then
+          drop=yes
+        fi
         ;;
     esac
+
+    if [ "$drop" = yes ]; then
+      echo "Dropping duplicate connection: $serial"
+      adb disconnect "$serial" >/dev/null 2>&1 || true
+    fi
+  done
+}
+
+# Entries left over from previous ports stay "offline" forever; drop them too.
+drop_offline() {
+  for serial in $(offline_serials); do
+    echo "Dropping stale offline connection: $serial"
+    adb disconnect "$serial" >/dev/null 2>&1 || true
   done
 }
 
 restore_reverse() {
-  serial=$1
-  if adb -s "$serial" reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT" >/dev/null 2>&1; then
+  if adb -s "$1" reverse "tcp:$METRO_PORT" "tcp:$METRO_PORT" >/dev/null 2>&1; then
     echo "Metro tunnel is ready: tcp:$METRO_PORT -> tcp:$METRO_PORT"
   else
     echo "Failed to set up adb reverse on port $METRO_PORT" >&2
@@ -98,14 +127,20 @@ echo "Found wireless debugging service at $address"
 adb disconnect "$address" >/dev/null 2>&1 || true
 adb connect "$address" || true
 
-if [ -z "$(connected_devices)" ]; then
+if [ -z "$(online_serials)" ]; then
   echo "Failed to connect to $address" >&2
   echo "If the device was rebooted, pair it again: adb pair <ip:pairing-port> <code>" >&2
   exit 1
 fi
 
-drop_duplicate
+drop_offline
+drop_same_device "$address"
 
-serial=$(connected_devices | head -1)
+serial=$address
+if ! online_serials | grep -Fx "$address" >/dev/null 2>&1; then
+  # adb reconnected under its own mDNS serial instead of the ip:port we asked for
+  serial=$(online_serials | head -1)
+fi
+
 echo "Connected device: $serial"
 restore_reverse "$serial"
