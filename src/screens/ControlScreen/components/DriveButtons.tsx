@@ -20,17 +20,6 @@ export function DriveButtons() {
         <Text style={styles.buttonText}>Назад</Text>
       </Pressable>
 
-      {/* <Pressable
-        style={({ pressed }) => [
-          styles.button,
-          styles.stop,
-          pressed && styles.pressed,
-        ]}
-        onPress={motorActions.stop}
-      >
-        <Text style={styles.buttonText}>Стоп</Text>
-      </Pressable> */}
-
       <Pressable
         style={({ pressed }) => [
           styles.button,
@@ -65,9 +54,6 @@ const styles = StyleSheet.create({
   },
   backward: {
     backgroundColor: '#3b82f6',
-  },
-  stop: {
-    backgroundColor: '#dc2626',
   },
   active: {
     opacity: 0.8,
