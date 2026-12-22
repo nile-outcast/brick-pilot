@@ -3,6 +3,8 @@ import type { Nullable } from 'typescript-extended-types';
 import { isNullish } from 'typescript-extended-types';
 import type { MotorTransport } from './MotorService';
 import { MotorService } from './MotorService';
+import type { MotorControlMode } from './motorStore';
+import { setMotorControlMode } from './motorStore';
 
 let service: Nullable<MotorService> = null;
 
@@ -12,12 +14,15 @@ let service: Nullable<MotorService> = null;
 export function getMotorService(): MotorService {
   if (isNullish(service)) {
     const client = getWedoClient();
+
     const transport: MotorTransport = {
       isReady: () => client.isReady(),
       send: power => client.sendMotorCommand(power),
     };
+
     service = new MotorService(transport);
   }
+
   return service;
 }
 
@@ -65,5 +70,20 @@ export const motorActions = {
    */
   stop(): void {
     getMotorService().stop();
+  },
+
+  /**
+   * Drive the motor from the joystick (-100..100, sign is direction).
+   */
+  drive(signedPower: number): void {
+    getMotorService().drive(signedPower);
+  },
+
+  /**
+   * Switch between button and joystick control; stops the motor first.
+   */
+  setControlMode(mode: MotorControlMode): void {
+    getMotorService().stop();
+    setMotorControlMode(mode);
   },
 };

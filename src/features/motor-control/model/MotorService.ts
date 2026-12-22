@@ -2,6 +2,7 @@ import { useHubStore } from '@/shared/ble/hubStore';
 import {
   HEARTBEAT_INTERVAL,
   MAX_POWER,
+  MIN_POWER,
   TICK_INTERVAL,
 } from '@/shared/config/constants';
 import type { AppStateStatus } from 'react-native';
@@ -23,6 +24,10 @@ export interface MotorTransport {
 
 /** Maximum attempts to deliver a single command */
 const MAX_SEND_ATTEMPTS = 3;
+
+/** Clamp a user-facing power value into MIN_POWER..MAX_POWER */
+const clampPower = (power: number): number =>
+  Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(power)));
 
 /**
  * MotorService - imperative control loop outside React.
@@ -110,9 +115,10 @@ export class MotorService {
 
   /**
    * Update slider power; applies immediately when motor is running.
+   * The value is clamped to MIN_POWER..MAX_POWER.
    */
   setPower(power: number): void {
-    const clamped = Math.max(0, Math.min(MAX_POWER, Math.round(power)));
+    const clamped = clampPower(power);
     setMotorPower(clamped);
 
     const direction = useMotorStore.getState().direction;
@@ -144,10 +150,39 @@ export class MotorService {
     this.enqueue(0);
   }
 
+  /**
+   * Drive the motor from the joystick: signed power sets both direction and power.
+   * A non-zero magnitude is raised to at least MIN_POWER, so the motor never
+   * receives a value it cannot move at. Zero keeps the current direction and
+   * ramps power down to zero, so crossing the joystick center still triggers
+   * the reverse pause.
+   */
+  drive(signedPower: number): void {
+    if (!this.transport.isReady()) return;
+
+    const now = this.now();
+    const clamped = Math.max(
+      -MAX_POWER,
+      Math.min(MAX_POWER, Math.round(signedPower)),
+    );
+
+    if (clamped === 0) {
+      const direction = useMotorStore.getState().direction;
+      if (direction === 'stopped') return;
+      this.controller.setDirection(direction, 0, now);
+      return;
+    }
+
+    const power = Math.max(MIN_POWER, Math.abs(clamped));
+    const direction: MotorDirection = clamped > 0 ? 'forward' : 'backward';
+    this.controller.setDirection(direction, power, now);
+    setMotorDirection(direction);
+  }
+
   private startDirection(direction: MotorDirection): void {
     if (!this.transport.isReady()) return;
 
-    const power = useMotorStore.getState().power;
+    const power = clampPower(useMotorStore.getState().power);
     this.controller.setDirection(direction, power, this.now());
     setMotorDirection(direction);
   }

@@ -3,6 +3,16 @@ import { create } from 'zustand';
 import type { MotorDirection } from './MotorController';
 
 /**
+ * Available motor control layouts.
+ */
+export const MOTOR_CONTROL_MODES = ['buttons', 'joystick'] as const;
+
+/**
+ * Motor control layout selected on the screen.
+ */
+export type MotorControlMode = (typeof MOTOR_CONTROL_MODES)[number];
+
+/**
  * Motor control state visible to the UI.
  */
 export interface MotorState {
@@ -10,6 +20,8 @@ export interface MotorState {
   power: number;
   /** Current direction */
   direction: MotorDirection;
+  /** Selected control layout */
+  controlMode: MotorControlMode;
 }
 
 /**
@@ -19,6 +31,7 @@ export interface MotorState {
 export const useMotorStore = create<MotorState>(() => ({
   power: DEFAULT_POWER,
   direction: 'stopped',
+  controlMode: 'buttons',
 }));
 
 /**
@@ -34,5 +47,14 @@ export const setMotorPower = (power: number): void => {
 export const setMotorDirection = (direction: MotorDirection): void => {
   useMotorStore.setState(prev =>
     prev.direction === direction ? prev : { direction },
+  );
+};
+
+/**
+ * Update the selected control layout.
+ */
+export const setMotorControlMode = (controlMode: MotorControlMode): void => {
+  useMotorStore.setState(prev =>
+    prev.controlMode === controlMode ? prev : { controlMode },
   );
 };

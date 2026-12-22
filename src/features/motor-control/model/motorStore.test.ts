@@ -1,5 +1,6 @@
 import { DEFAULT_POWER } from '../../../shared/config/constants';
 import {
+  setMotorControlMode,
   setMotorDirection,
   setMotorPower,
   useMotorStore,
@@ -7,13 +8,18 @@ import {
 
 describe('motorStore', () => {
   beforeEach(() => {
-    useMotorStore.setState({ power: DEFAULT_POWER, direction: 'stopped' });
+    useMotorStore.setState({
+      power: DEFAULT_POWER,
+      direction: 'stopped',
+      controlMode: 'buttons',
+    });
   });
 
-  it('starts with default power and stopped direction', () => {
+  it('starts with default power, stopped direction and buttons mode', () => {
     expect(useMotorStore.getState()).toEqual({
       power: DEFAULT_POWER,
       direction: 'stopped',
+      controlMode: 'buttons',
     });
   });
 
@@ -42,6 +48,21 @@ describe('motorStore', () => {
       const before = useMotorStore.getState();
 
       setMotorDirection('forward');
+      expect(useMotorStore.getState()).toBe(before);
+    });
+  });
+
+  describe('setMotorControlMode', () => {
+    it('updates control mode', () => {
+      setMotorControlMode('joystick');
+      expect(useMotorStore.getState().controlMode).toBe('joystick');
+    });
+
+    it('keeps the same state object when control mode did not change', () => {
+      setMotorControlMode('joystick');
+      const before = useMotorStore.getState();
+
+      setMotorControlMode('joystick');
       expect(useMotorStore.getState()).toBe(before);
     });
   });

@@ -4,7 +4,7 @@ import {
   setHubStatus,
   useHubStore,
 } from '../../../shared/ble/hubStore';
-import { DEFAULT_POWER } from '../../../shared/config/constants';
+import { DEFAULT_POWER, MIN_POWER } from '../../../shared/config/constants';
 import { MotorService } from './MotorService';
 import { useMotorStore } from './motorStore';
 
@@ -22,7 +22,11 @@ describe('MotorService', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     resetHubStore();
-    useMotorStore.setState({ power: DEFAULT_POWER, direction: 'stopped' });
+    useMotorStore.setState({
+      power: DEFAULT_POWER,
+      direction: 'stopped',
+      controlMode: 'buttons',
+    });
 
     transport = {
       isReady: () => useHubStore.getState().status === 'ready',
@@ -114,12 +118,15 @@ describe('MotorService', () => {
       expect(transport.send).toHaveBeenLastCalledWith(50);
     });
 
-    it('clamps power to 0-100', () => {
+    it('clamps power to MIN_POWER-MAX_POWER', () => {
       service.setPower(500);
       expect(useMotorStore.getState().power).toBe(100);
 
       service.setPower(-10);
-      expect(useMotorStore.getState().power).toBe(0);
+      expect(useMotorStore.getState().power).toBe(MIN_POWER);
+
+      service.setPower(5);
+      expect(useMotorStore.getState().power).toBe(MIN_POWER);
     });
 
     it('does not send anything when motor is stopped', async () => {
@@ -224,6 +231,120 @@ describe('MotorService', () => {
       expect(
         transport.send.mock.calls.filter(([power]) => power === -25),
       ).toHaveLength(0);
+
+      // After the pause the motor ramps up backwards
+      await jest.advanceTimersByTimeAsync(300);
+      const powers = transport.send.mock.calls.map(([power]) => power);
+      expect(powers).toContain(-25);
+      expect(transport.send.mock.calls.at(-1)?.[0]).toBeLessThan(0);
+    });
+  });
+
+  describe('drive', () => {
+    it('does nothing when hub is not ready', async () => {
+      service.start();
+      service.drive(60);
+
+      expect(useMotorStore.getState().direction).toBe('stopped');
+      await jest.advanceTimersByTimeAsync(200);
+      expect(transport.send).not.toHaveBeenCalled();
+    });
+
+    it('ignores zero while stopped', async () => {
+      setHubStatus('ready');
+      service.start();
+      service.drive(0);
+
+      expect(useMotorStore.getState().direction).toBe('stopped');
+      await jest.advanceTimersByTimeAsync(300);
+      expect(transport.send).not.toHaveBeenCalled();
+    });
+
+    it('sets forward direction with positive power', async () => {
+      setHubStatus('ready');
+      service.start();
+      service.drive(60);
+
+      expect(useMotorStore.getState().direction).toBe('forward');
+      await jest.advanceTimersByTimeAsync(50);
+      expect(transport.send).toHaveBeenLastCalledWith(25);
+    });
+
+    it('sets backward direction with negative power', async () => {
+      setHubStatus('ready');
+      service.start();
+      service.drive(-60);
+
+      expect(useMotorStore.getState().direction).toBe('backward');
+      await jest.advanceTimersByTimeAsync(50);
+      expect(transport.send).toHaveBeenLastCalledWith(-25);
+    });
+
+    it('raises a small power to MIN_POWER', async () => {
+      setHubStatus('ready');
+      service.start();
+      service.drive(5);
+
+      expect(useMotorStore.getState().direction).toBe('forward');
+      await jest.advanceTimersByTimeAsync(50);
+      expect(transport.send).toHaveBeenLastCalledWith(MIN_POWER);
+    });
+
+    it('clamps signed power to the motor limit', async () => {
+      setHubStatus('ready');
+      service.start();
+      service.drive(-500);
+
+      await jest.advanceTimersByTimeAsync(200);
+      expect(transport.send).toHaveBeenLastCalledWith(-100);
+    });
+
+    it('does not change slider power', () => {
+      setHubStatus('ready');
+      service.setPower(40);
+      service.start();
+      service.drive(60);
+
+      expect(useMotorStore.getState().power).toBe(40);
+    });
+
+    it('keeps direction and ramps down on zero', async () => {
+      setHubStatus('ready');
+      service.start();
+      service.drive(60);
+      await jest.advanceTimersByTimeAsync(150);
+      transport.send.mockClear();
+
+      service.drive(0);
+      expect(useMotorStore.getState().direction).toBe('forward');
+
+      await jest.advanceTimersByTimeAsync(50);
+      expect(transport.send).toHaveBeenLastCalledWith(35);
+
+      await jest.advanceTimersByTimeAsync(50);
+      expect(transport.send).toHaveBeenLastCalledWith(10);
+
+      await jest.advanceTimersByTimeAsync(50);
+      expect(transport.send).toHaveBeenLastCalledWith(0);
+      expect(useMotorStore.getState().direction).toBe('forward');
+    });
+
+    it('pauses before reversing through the center', async () => {
+      setHubStatus('ready');
+      service.start();
+      service.drive(60);
+      await jest.advanceTimersByTimeAsync(150);
+      transport.send.mockClear();
+
+      service.drive(0);
+      service.drive(-60);
+
+      // During the pause only a stop command is sent
+      await jest.advanceTimersByTimeAsync(100);
+      expect(transport.send).toHaveBeenCalledWith(0);
+      expect(transport.send.mock.calls.every(([power]) => power >= 0)).toBe(
+        true,
+      );
 
       // After the pause the motor ramps up backwards
       await jest.advanceTimersByTimeAsync(300);
