@@ -1,14 +1,11 @@
+import { motorActions, useMotorStore } from '@/features/motor-control';
+import Slider from '@react-native-community/slider';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Slider from '@react-native-community/slider';
 
-interface PowerSliderProps {
-  power: number;
-  onValueChange: (value: number) => void;
-  disabled?: boolean;
-}
+export function PowerSlider() {
+  const power = useMotorStore(state => state.power);
 
-export function PowerSlider({ power, onValueChange, disabled }: PowerSliderProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>Мощность: {power}%</Text>
@@ -18,11 +15,10 @@ export function PowerSlider({ power, onValueChange, disabled }: PowerSliderProps
         maximumValue={100}
         step={5}
         value={power}
-        onValueChange={onValueChange}
+        onValueChange={motorActions.setPower}
         minimumTrackTintColor="#3b82f6"
         maximumTrackTintColor="#334155"
         thumbTintColor="#3b82f6"
-        disabled={disabled}
       />
     </View>
   );
@@ -30,8 +26,7 @@ export function PowerSlider({ power, onValueChange, disabled }: PowerSliderProps
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    padding: 16,
   },
   label: {
     color: '#ffffff',

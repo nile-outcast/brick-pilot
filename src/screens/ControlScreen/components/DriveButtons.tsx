@@ -1,22 +1,10 @@
-import type { MotorDirection } from '@/features/motor-control';
+import { motorActions, useMotorStore } from '@/features/motor-control';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-interface DriveButtonsProps {
-  direction: MotorDirection;
-  disabled?: boolean;
-  onStartForward: () => void;
-  onStartBackward: () => void;
-  onStop: () => void;
-}
+export function DriveButtons() {
+  const direction = useMotorStore(state => state.direction);
 
-export function DriveButtons({
-  direction,
-  disabled,
-  onStartForward,
-  onStartBackward,
-  onStop,
-}: DriveButtonsProps) {
   return (
     <View style={styles.container}>
       <Pressable
@@ -25,11 +13,9 @@ export function DriveButtons({
           styles.backward,
           direction === 'backward' && styles.active,
           pressed && styles.pressed,
-          disabled && styles.disabled,
         ]}
-        disabled={disabled}
-        onPressIn={onStartBackward}
-        onPressOut={onStop}
+        onPressIn={motorActions.startBackward}
+        onPressOut={motorActions.stop}
       >
         <Text style={styles.buttonText}>Назад</Text>
       </Pressable>
@@ -39,10 +25,8 @@ export function DriveButtons({
           styles.button,
           styles.stop,
           pressed && styles.pressed,
-          disabled && styles.disabled,
         ]}
-        disabled={disabled}
-        onPress={onStop}
+        onPress={motorActions.stop}
       >
         <Text style={styles.buttonText}>Стоп</Text>
       </Pressable> */}
@@ -53,11 +37,9 @@ export function DriveButtons({
           styles.forward,
           direction === 'forward' && styles.active,
           pressed && styles.pressed,
-          disabled && styles.disabled,
         ]}
-        disabled={disabled}
-        onPressIn={onStartForward}
-        onPressOut={onStop}
+        onPressIn={motorActions.startForward}
+        onPressOut={motorActions.stop}
       >
         <Text style={styles.buttonText}>Вперёд</Text>
       </Pressable>
@@ -68,8 +50,7 @@ export function DriveButtons({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    padding: 16,
     gap: 12,
   },
   button: {
@@ -94,9 +75,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
-  },
-  disabled: {
-    opacity: 0.4,
   },
   buttonText: {
     color: '#ffffff',

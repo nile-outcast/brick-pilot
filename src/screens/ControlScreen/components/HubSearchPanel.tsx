@@ -1,24 +1,13 @@
-import type { HubDevice, HubStatus } from '@/shared/ble/types';
+import { hubActions, useHubStore } from '@/features/hub-connection';
 import { Button } from '@/shared/ui/Button';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isDefined } from 'typescript-extended-types';
 
-interface HubSearchPanelProps {
-  status: HubStatus;
-  devices: Array<HubDevice>;
-  onScan: () => void;
-  onCancelScan: () => void;
-  onConnect: (deviceId: string) => void;
-}
+export function HubSearchPanel() {
+  const status = useHubStore(state => state.status);
+  const devices = useHubStore(state => state.devices);
 
-export function HubSearchPanel({
-  status,
-  devices,
-  onScan,
-  onCancelScan,
-  onConnect,
-}: HubSearchPanelProps) {
   if (status === 'connecting') {
     return null;
   }
@@ -37,7 +26,7 @@ export function HubSearchPanel({
             <Pressable
               key={device.id}
               style={styles.deviceItem}
-              onPress={() => onConnect(device.id)}
+              onPress={() => hubActions.connect(device.id)}
             >
               <Text style={styles.deviceName}>{device.name ?? 'Unknown'}</Text>
               {isDefined(device.rssi) && (
@@ -52,10 +41,10 @@ export function HubSearchPanel({
         <Button
           title="Остановить поиск"
           variant="secondary"
-          onPress={onCancelScan}
+          onPress={hubActions.cancelScan}
         />
       ) : (
-        <Button title="Найти хабы" onPress={onScan} />
+        <Button title="Найти хабы" onPress={hubActions.scan} />
       )}
     </View>
   );

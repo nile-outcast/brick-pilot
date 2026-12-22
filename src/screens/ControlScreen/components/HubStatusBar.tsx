@@ -1,12 +1,8 @@
+import { hubActions, useHubStore } from '@/features/hub-connection';
 import type { HubStatus } from '@/shared/ble/types';
 import { Button } from '@/shared/ui/Button';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-
-interface HubStatusBarProps {
-  status: HubStatus;
-  onDisconnect: () => void;
-}
 
 const STATUS_LABELS: Record<HubStatus, string> = {
   idle: 'Не подключено',
@@ -28,7 +24,8 @@ const STATUS_COLORS: Record<HubStatus, string> = {
   error: '#ef4444',
 };
 
-export function HubStatusBar({ status, onDisconnect }: HubStatusBarProps) {
+export function HubStatusBar() {
+  const status = useHubStore(state => state.status);
   const isReady = status === 'ready';
 
   return (
@@ -46,7 +43,7 @@ export function HubStatusBar({ status, onDisconnect }: HubStatusBarProps) {
             textStyle={styles.buttonText}
             title="Отключиться"
             variant="danger"
-            onPress={onDisconnect}
+            onPress={hubActions.disconnect}
           />
         )}
       </View>
