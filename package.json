@@ -12,7 +12,8 @@
     "start": "react-native start",
     "start:fresh": "sh scripts/metro-restart.sh",
     "test": "jest",
-    "ts-check": "tsc --noEmit"
+    "ts-check": "tsc --noEmit",
+    "build:apk": "sh scripts/build-apk.sh"
   },
   "dependencies": {
     "@react-native-community/slider": "^5.2.2",
