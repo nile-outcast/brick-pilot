@@ -2,8 +2,10 @@ import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { isDefined } from 'typescript-extended-types'
 
-import { hubActions, useHubStore } from '@/features/hub-connection'
+import { useHubStore } from '@/entities/hub'
 import { Button } from '@/shared/ui/Button'
+
+import { hubActions } from '../model/hubActions'
 
 export function HubSearchPanel() {
   const status = useHubStore(state => state.status)

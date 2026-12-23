@@ -1,13 +1,13 @@
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { useHubStore } from '@/features/hub-connection'
-import { useMotorStore } from '@/features/motor-control'
+import { MotorPortsBadge, useHubStore } from '@/entities/hub'
+
+import { useMotorStore } from '../model/motorStore'
 
 import { ControlModeSwitch } from './ControlModeSwitch'
 import { DriveButtons } from './DriveButtons'
 import { DriveJoystick } from './DriveJoystick'
-import { MotorPortsBadge } from './MotorPortsBadge'
 import { PowerSlider } from './PowerSlider'
 
 export function MotorControlPanel() {

@@ -1,8 +1,9 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import type { MotorControlMode } from '@/features/motor-control'
-import { motorActions, useMotorStore } from '@/features/motor-control'
+import { motorActions } from '../model/motorActions'
+import type { MotorControlMode } from '../model/motorStore'
+import { useMotorStore } from '../model/motorStore'
 
 const OPTIONS: Array<{ mode: MotorControlMode; label: string }> = [
   { mode: 'buttons', label: 'Кнопки' },

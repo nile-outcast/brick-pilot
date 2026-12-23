@@ -1,11 +1,14 @@
 import React, { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { hubActions, useHubStore } from '@/features/hub-connection'
-import { motorActions } from '@/features/motor-control'
+import { useHubStore } from '@/entities/hub'
+import {
+  HubSearchPanel,
+  HubStatusBar,
+  hubActions,
+} from '@/features/hub-connection'
+import { MotorControlPanel, motorActions } from '@/features/motor-control'
 import { Screen } from '@/shared/ui/Screen'
-
-import { HubSearchPanel, HubStatusBar, MotorControlPanel } from './components'
 
 export function ControlScreen() {
   const status = useHubStore(state => state.status)

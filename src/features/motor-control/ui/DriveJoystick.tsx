@@ -2,7 +2,10 @@ import React, { useCallback, useMemo, useRef, useState } from 'react'
 import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native'
 
-import { getJoystickPower, motorActions } from '@/features/motor-control'
+import { useSettingsStore } from '@/entities/settings'
+
+import { getJoystickPower } from '../model/joystickPower'
+import { motorActions } from '../model/motorActions'
 
 /** Height of the touch area and of the thumb */
 const THUMB_SIZE = 64
@@ -14,6 +17,8 @@ export function DriveJoystick() {
   const widthRef = useRef(0)
   const trackLeftRef = useRef(0)
   const lastPowerRef = useRef(0)
+  const maxPower = useSettingsStore(state => state.maxPower)
+  const minPower = useSettingsStore(state => state.minPower)
 
   const [trackWidth, setTrackWidth] = useState(0)
   const [signedPower, setSignedPower] = useState(0)
@@ -37,7 +42,7 @@ export function DriveJoystick() {
       position.stopAnimation()
       position.setValue(offset)
 
-      const power = getJoystickPower(offset)
+      const power = getJoystickPower(offset, minPower, maxPower)
 
       if (power !== lastPowerRef.current) {
         lastPowerRef.current = power
@@ -45,7 +50,7 @@ export function DriveJoystick() {
         motorActions.drive(power)
       }
     },
-    [position],
+    [position, minPower, maxPower],
   )
 
   const release = useCallback(() => {

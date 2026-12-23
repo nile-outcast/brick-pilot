@@ -2,19 +2,24 @@ import Slider from '@react-native-community/slider'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { motorActions, useMotorStore } from '@/features/motor-control'
-import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config/constants'
+import { useSettingsStore } from '@/entities/settings'
+import { POWER_STEP } from '@/shared/config/constants'
+
+import { motorActions } from '../model/motorActions'
+import { useMotorStore } from '../model/motorStore'
 
 export function PowerSlider() {
   const power = useMotorStore(state => state.power)
+  const minPower = useSettingsStore(state => state.minPower)
+  const maxPower = useSettingsStore(state => state.maxPower)
 
   return (
     <View style={styles.container}>
       <Text style={styles.label}>Мощность: {power}%</Text>
       <Slider
         style={styles.slider}
-        minimumValue={MIN_POWER}
-        maximumValue={MAX_POWER}
+        minimumValue={minPower}
+        maximumValue={maxPower}
         step={POWER_STEP}
         value={power}
         onValueChange={motorActions.setPower}

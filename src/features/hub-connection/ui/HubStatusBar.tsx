@@ -2,9 +2,11 @@ import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { isDefined } from 'typescript-extended-types'
 
-import { hubActions, useHubStore } from '@/features/hub-connection'
-import type { HubStatus } from '@/shared/ble/types'
+import type { HubStatus } from '@/entities/hub'
+import { useHubStore } from '@/entities/hub'
 import { BatteryIndicator } from '@/shared/ui/BatteryIndicator'
+
+import { hubActions } from '../model/hubActions'
 
 const STATUS_LABELS: Record<HubStatus, string> = {
   idle: 'Не подключено',
