@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { DEFAULT_POWER } from '@/shared/config/constants'
+import { DEFAULT_SETTINGS } from '@/entities/settings'
 
 import type { MotorDirection } from './MotorController'
 
@@ -31,7 +31,7 @@ export interface MotorState {
  * Written by MotorService (outside React), read via useMotorStore selectors.
  */
 export const useMotorStore = create<MotorState>(() => ({
-  power: DEFAULT_POWER,
+  power: DEFAULT_SETTINGS.defaultPower,
   direction: 'stopped',
   controlMode: 'buttons',
 }))

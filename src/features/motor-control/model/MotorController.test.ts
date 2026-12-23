@@ -215,6 +215,26 @@ describe('MotorController', () => {
     })
   })
 
+  describe('configure', () => {
+    it('uses custom rampStep and reversePause', () => {
+      controller.configure({ rampStep: 10, reversePause: 100 })
+
+      controller.setDirection('forward', 100, NOW)
+      expect(controller.tick(NOW + 50)).toBe(10)
+      expect(controller.tick(NOW + 100)).toBe(20)
+
+      controller.setDirection('backward', 100, NOW + 150)
+      expect(controller.getState().reverseUntil).toBe(NOW + 250)
+    })
+
+    it('accepts config through the constructor', () => {
+      const custom = new MotorController({ rampStep: 50, reversePause: 0 })
+
+      custom.setDirection('forward', 100, NOW)
+      expect(custom.tick(NOW + 50)).toBe(50)
+    })
+  })
+
   describe('reset', () => {
     it('resets all state', () => {
       controller.setDirection('forward', 80, NOW)

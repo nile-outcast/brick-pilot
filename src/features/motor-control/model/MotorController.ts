@@ -1,15 +1,22 @@
 import type { Nullable } from 'typescript-extended-types'
 
-import {
-  RAMP_STEP,
-  REVERSE_PAUSE,
-  TICK_INTERVAL,
-} from '@/shared/config/constants'
+import { DEFAULT_SETTINGS } from '@/entities/settings'
+import { TICK_INTERVAL } from '@/shared/config/constants'
 
 /**
  * Motor control direction.
  */
 export type MotorDirection = 'forward' | 'backward' | 'stopped'
+
+/**
+ * Tunable motor controller parameters.
+ */
+export interface MotorControllerConfig {
+  /** Ramp step size (power increment per tick) */
+  rampStep: number
+  /** Reverse pause duration in milliseconds */
+  reversePause: number
+}
 
 /**
  * Motor control state.
@@ -34,6 +41,18 @@ export class MotorController {
   private reverseUntil = 0
   private lastSentPower = 0
   private lastTickTime = 0
+  private config: MotorControllerConfig
+
+  constructor(config: MotorControllerConfig = DEFAULT_SETTINGS) {
+    this.config = config
+  }
+
+  /**
+   * Apply new tunables (ramp step, reverse pause).
+   */
+  configure(config: MotorControllerConfig): void {
+    this.config = config
+  }
 
   /**
    * Get current state snapshot.
@@ -68,7 +87,7 @@ export class MotorController {
 
     if (isReverse) {
       // Stop first, wait for reverse pause, then ramp up in new direction
-      this.reverseUntil = now + REVERSE_PAUSE
+      this.reverseUntil = now + this.config.reversePause
       this.currentPower = 0
     }
 
@@ -101,12 +120,12 @@ export class MotorController {
     if (this.currentPower < this.targetPower) {
       this.currentPower = Math.min(
         this.targetPower,
-        this.currentPower + RAMP_STEP,
+        this.currentPower + this.config.rampStep,
       )
     } else if (this.currentPower > this.targetPower) {
       this.currentPower = Math.max(
         this.targetPower,
-        this.currentPower - RAMP_STEP,
+        this.currentPower - this.config.rampStep,
       )
     }
 

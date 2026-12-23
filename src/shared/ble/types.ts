@@ -1,12 +1,11 @@
-import type { Maybe } from 'typescript-extended-types'
+import type { Maybe, Nullable } from 'typescript-extended-types'
 
 /**
- * BLE connection status for the hub.
+ * BLE transport status. Domain-independent: hub-connection maps it to HubStatus.
  */
-export type HubStatus =
+export type BleStatus =
   | 'idle'
   | 'bluetooth_off'
-  | 'permission_denied'
   | 'scanning'
   | 'connecting'
   | 'ready'
@@ -15,16 +14,50 @@ export type HubStatus =
 /**
  * Discovered BLE device.
  */
-export interface HubDevice {
+export interface BleDevice {
   id: string
   name?: Maybe<string>
   rssi?: Maybe<number>
 }
 
 /**
- * Motor port information.
+ * Characteristic write mode supported by the transport.
  */
-export interface MotorPort {
-  port: number
-  deviceType: string
+export const BLE_WRITE_TYPES = ['withResponse', 'withoutResponse'] as const
+export type BleWriteType = (typeof BLE_WRITE_TYPES)[number]
+
+/**
+ * Device filtering mode used while scanning.
+ */
+export const BLE_SCAN_FILTERS = ['hubName', 'all'] as const
+export type BleScanFilter = (typeof BLE_SCAN_FILTERS)[number]
+
+/**
+ * Transport snapshot emitted on every state change.
+ */
+export interface BleState {
+  status: BleStatus
+  devices: Array<BleDevice>
+  motorPorts: Array<number>
+  batteryLevel: Nullable<number>
+}
+
+/**
+ * Transport state listener.
+ */
+export type BleListener = (state: BleState) => void
+
+/**
+ * Scan options.
+ */
+export interface BleScanOptions {
+  filter: BleScanFilter
+}
+
+/**
+ * Motor command write options.
+ */
+export interface BleSendOptions {
+  writeType: BleWriteType
+  port: Nullable<number>
 }

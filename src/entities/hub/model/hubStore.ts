@@ -22,7 +22,7 @@ const INITIAL_STATE: HubState = {
 
 /**
  * Single source of truth for hub connection state.
- * Written by WedoBleClient (outside React), read via useHubStore selectors.
+ * Written by hub-connection feature (outside React), read via useHubStore selectors.
  */
 export const useHubStore = create<HubState>(() => ({ ...INITIAL_STATE }))
 
@@ -34,10 +34,10 @@ export const setHubStatus = (status: HubStatus): void => {
 }
 
 /**
- * Replace the discovered devices list. Callers must pass a new array.
+ * Replace the discovered devices list. No-op when the same array is passed.
  */
 export const setHubDevices = (devices: Array<HubDevice>): void => {
-  useHubStore.setState({ devices })
+  useHubStore.setState(prev => (prev.devices === devices ? prev : { devices }))
 }
 
 /**

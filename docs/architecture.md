@@ -13,7 +13,9 @@ WeDo 2.0, протокол LPF2). Приложение подключается 
 «Вперёд»/«Назад» с регулируемой мощностью либо с джойстика, где направление и
 мощность задаются одним движением.
 
-Один экран, без навигации.
+Один экран, без навигации и без экрана настроек: это осознанно отложенный объём.
+Слои (`screens → features → entities → shared`) и `settingsStore` уже готовы к их
+появлению, а дефолты настроек повторяют прежнее захардкоженное поведение.
 
 ## Стек
 
@@ -34,14 +36,12 @@ src/
   screens/
     ControlScreen/
       ControlScreen.tsx     сборка экрана: статус хаба + поиск или управление мотором
-      components/           HubStatusBar, HubSearchPanel, MotorControlPanel,
-                            MotorPortsBadge, PowerSlider, DriveButtons,
-                            ControlModeSwitch, DriveJoystick
       index.ts              публичный вход
   features/
     hub-connection/
-      model/hubActions.ts   сканирование/подключение с проверкой разрешений
-      index.ts              публичный вход (стор + действия)
+      model/hubActions.ts   сканирование/подключение, связка транспорта и hubStore
+      ui/                   HubStatusBar, HubSearchPanel
+      index.ts              публичный вход (действия и компоненты)
     motor-control/
       model/
         MotorController.ts  чистая логика (без BLE и таймеров)
@@ -49,27 +49,44 @@ src/
         motorStore.ts       состояние для UI
         motorActions.ts     синглтон сервиса + действия для UI
         joystickPower.ts    offset джойстика → знаковая мощность
+      ui/                   MotorControlPanel, PowerSlider, DriveButtons,
+                            ControlModeSwitch, DriveJoystick
+      index.ts              публичный вход
+  entities/
+    hub/
+      model/types.ts        HubStatus, HubDevice, MotorPort
+      model/hubStore.ts     статус, устройства, порты, батарея
+      ui/MotorPortsBadge.tsx  индикатор найденных портов
+      index.ts              публичный вход
+    settings/
+      model/types.ts        Settings
+      model/defaults.ts     DEFAULT_SETTINGS
+      model/settingsStore.ts  настройки и нормализующие сеттеры
       index.ts              публичный вход
   shared/
-    ble/                    WedoBleClient, hubStore, permissions, types
+    ble/                    WedoBleClient, permissions, transport types
     lpf2/                   protocol.ts (UUID, команды), portType.ts (парсер портов)
-    config/constants.ts     тайминги и лимиты
-    ui/                     Screen, Button
+    config/constants.ts     технические константы (тик, лимиты, таймаут сканирования)
+    ui/                     Screen, Button, BatteryIndicator
 ```
 
-Правила слоёв: `screens → features → shared`, обратные и cross-imports запрещены.
-Между слоями — только алиас `@/`; внутри слайса — относительные пути, в том числе
-вверх по каталогу (`../`) в пределах слайса. Импорт из фичи только через её `index.ts`.
-Компоненты экрана читают сторы селекторами и вызывают `*Actions` напрямую: данные и
-действия не пробрасываются через родителя пропсами. Подробнее — в `.kodarules`.
+Правила слоёв: `screens → features → entities → shared`, обратные и cross-imports
+запрещены. Между слоями — только алиас `@/`; внутри слайса — относительные пути, в том
+числе вверх по каталогу (`../`) в пределах слайса. Импорт из фичи или сущности — только
+через её `index.ts`. Компоненты слайса (`features/*/ui`, `entities/*/ui`) читают сторы
+селекторами и вызывают `*Actions` напрямую: данные и действия не пробрасываются через
+родителя пропсами. Экран только раскладывает готовые компоненты фич — своих компонентов
+в `screens/` нет. Границы слоёв проверяет ESLint (`import-x/no-restricted-paths`).
+Подробнее — в `.kodarules`.
 
 ## Поток данных
 
 ```
-UI (компоненты экрана)
+UI (компоненты фич и сущностей)
   │  читают селекторами
-  ├── useHubStore   ── status, devices, motorPorts
-  └── useMotorStore ── power, direction, controlMode
+  ├── useHubStore      ── status, devices, motorPorts, batteryLevel
+  ├── useMotorStore    ── power, direction, controlMode
+  └── useSettingsStore ── лимиты и тайминги
   │
   │  вызывают действия
   ├── hubActions.scan/connect/disconnect
@@ -78,19 +95,23 @@ UI (компоненты экрана)
         ▼
    MotorService (вне React, синглтон)
      ├── MotorController  — чистая логика: ramp, throttle, reverse pause
-     ├── таймеры 50 мс / 250 мс
+     ├── таймеры 50 мс / heartbeat из настроек
      ├── очередь отправки (latest wins) + до 3 попыток
      └── MotorTransport.send(power)
            │
            ▼
-   WedoBleClient (транспорт)
-     ├── scan / connect / discover / subscriptions
-     ├── Port Type → motorPorts в hubStore
-     └── запись Output Command в BLE
+   WedoBleClient (транспорт, вне React)
+     ├── scan (scanFilter) / connect / discover / subscriptions
+     ├── снапшот BleState + события через subscribe()
+     └── запись Output Command (writeType, motorPort)
            │
            ▼
         Хаб LPF2 ──► моторы
 ```
+
+Изменения транспорта попадают в `hubStore` через `hubActions`: она один раз
+подписывается на события клиента и раскладывает снапшот `BleState` по сеттерам.
+Сам клиент ничего не знает о сторах и доменных типах.
 
 Ключевое правило: **источник истины для UI — Zustand-сторы**. Сервисы вне React
 пишут в сторы через сеттеры (`setHubStatus`, `setMotorPower`, ...), компоненты
@@ -105,24 +126,50 @@ UI (компоненты экрана)
 `ControlScreen` передаёт компонентам только признак `ready` через ветвление: сами
 компоненты читают сторы и вызывают действия фич, пропсов у них нет.
 
+Владение компонентами: `HubStatusBar` и `HubSearchPanel` живут в
+`features/hub-connection/ui`, панель управления и её части — в
+`features/motor-control/ui`, `MotorPortsBadge` — в `entities/hub/ui` (только отображение
+состояния сущности), `BatteryIndicator` — в `shared/ui` (принимает `level` пропсом,
+о домене не знает).
+
 ## Состояние
 
-### `hubStore` (`src/shared/ble/hubStore.ts`)
+### `hubStore` (`src/entities/hub/model/hubStore.ts`)
 
-| Поле         | Тип                | Смысл                                                                                    |
-| ------------ | ------------------ | ---------------------------------------------------------------------------------------- |
-| `status`     | `HubStatus`        | `idle`, `bluetooth_off`, `permission_denied`, `scanning`, `connecting`, `ready`, `error` |
-| `devices`    | `Array<HubDevice>` | найденные хабы                                                                           |
-| `motorPorts` | `Array<number>`    | обнаруженные порты с моторами                                                            |
+| Поле          | Тип                | Смысл                                                                                    |
+| ------------- | ------------------ | ---------------------------------------------------------------------------------------- |
+| `status`      | `HubStatus`        | `idle`, `bluetooth_off`, `permission_denied`, `scanning`, `connecting`, `ready`, `error` |
+| `devices`     | `Array<HubDevice>` | найденные хабы                                                                           |
+| `motorPorts`  | `Array<number>`    | обнаруженные порты с моторами                                                            |
+| `batteryLevel`| `Nullable<number>` | уровень заряда из Battery Level (`0x2A19`), `null` пока не прочитан                      |
 
 Сеттеры не создают новый стейт, если значение не изменилось (важно для лишних
 ре-рендеров).
+
+### `settingsStore` (`src/entities/settings/model/settingsStore.ts`)
+
+| Поле                | Тип             | По умолчанию     | Смысл                                     |
+| ------------------- | --------------- | ---------------- | ----------------------------------------- |
+| `motorPort`         | `Nullable<number>` | `null`        | явный порт; `null` — автоопределение      |
+| `defaultPower`      | `number`        | `80`             | стартовая мощность слайдера               |
+| `minPower`          | `number`        | `20`             | нижний предел мощности                    |
+| `maxPower`          | `number`        | `100`            | верхний предел мощности                   |
+| `rampStep`          | `number`        | `25`             | шаг ramp за тик                           |
+| `reversePause`      | `number`        | `250`            | пауза перед реверсом, мс                  |
+| `heartbeatInterval` | `number`        | `250`            | период повтора мощности, мс               |
+| `writeType`         | `BleWriteType`  | `withResponse`   | режим записи Output Command               |
+| `scanFilter`        | `BleScanFilter` | `hubName`        | фильтр сканирования по имени хаба         |
+
+Сеттеры нормализуют значения (`MIN_POWER ≤ minPower ≤ maxPower ≤ MAX_POWER`,
+`defaultPower` внутри `minPower`–`maxPower`, `reversePause ≥ 0`) и не создают новый
+стейт, если значение не изменилось. Подъём `minPower` поднимает `defaultPower`,
+снижение `maxPower` — опускает.
 
 ### `motorStore` (`src/features/motor-control/model/motorStore.ts`)
 
 | Поле          | Тип                | Смысл                                                |
 | ------------- | ------------------ | ---------------------------------------------------- |
-| `power`       | `number`           | мощность со слайдера, 20–100                         |
+| `power`       | `number`           | мощность со слайдера, `minPower`–`maxPower`          |
 | `direction`   | `MotorDirection`   | `forward`, `backward`, `stopped`                     |
 | `controlMode` | `MotorControlMode` | выбранный режим управления: `buttons` или `joystick` |
 
@@ -147,14 +194,21 @@ UI (компоненты экрана)
 
 - **Тик 50 мс** (`TICK_INTERVAL`): ramp и отправка только при изменении мощности.
   Это ограничивает поток ~20 командами в секунду.
-- **Heartbeat 250 мс** (`HEARTBEAT_INTERVAL`): повтор текущей мощности, пока мотор
-  работает — хаб останавливает мотор, если перестать слать команды.
-- **Пауза реверса 250 мс** (`REVERSE_PAUSE`): при смене направления сначала
-  отправляется стоп, затем мощность набирается в новом направлении.
-- **Ramp 25** (`RAMP_STEP`): мощность меняется ступенями, без резких скачков.
-- **Минимальная мощность 20** (`MIN_POWER`): ниже мотор не идёт, поэтому слайдер,
-  кнопки и джойстик не отправляют мощность меньше этой; ноль остаётся только
-  командой остановки и плавного торможения.
+- **Heartbeat** (`heartbeatInterval`, по умолчанию 250 мс): повтор текущей мощности,
+  пока мотор работает — хаб останавливает мотор, если перестать слать команды.
+- **Пауза реверса** (`reversePause`, по умолчанию 250 мс): при смене направления
+  сначала отправляется стоп, затем мощность набирается в новом направлении.
+- **Ramp** (`rampStep`, по умолчанию 25): мощность меняется ступенями, без резких скачков.
+- **Нижний предел** (`minPower`, по умолчанию 20 = `MIN_POWER`): ниже мотор не идёт,
+  поэтому слайдер, кнопки и джойстик не отправляют мощность меньше этой; ноль остаётся
+  только командой остановки и плавного торможения. Поднимать минимум имеет смысл,
+  когда конкретный набор не тянет на минимальной мощности.
+- **Верхний предел** (`maxPower`, по умолчанию 100): слайдер, кнопки, джойстик и
+  `setPower` ограничены этим значением.
+- **Настройки на ходу**: `MotorService` подписан на `settingsStore` — `rampStep` и
+  `reversePause` применяются через `controller.configure`, `heartbeatInterval`
+  перезапускает таймер, изменение `minPower`/`maxPower` подтягивает текущую мощность
+  в новые рамки.
 - **Очередь отправки**: хранится только последнее значение (`pending`), промежуточные
   ступени ramp схлопываются; после `await` подхватывается более свежее значение.
 - **Повторы**: одна команда отправляется до 3 раз (`MAX_SEND_ATTEMPTS`), потому что
@@ -170,12 +224,12 @@ UI (компоненты экрана)
 `DriveJoystick` — горизонтальная дорожка: центр — стоп, вправо — вперёд, влево —
 назад, величина отклонения задаёт мощность. `getJoystickPower` из
 `src/features/motor-control/model/joystickPower.ts` переводит offset (-1..1) в знаковую
-мощность (-100..100): мёртвая зона ±5 % (`JOYSTICK_DEAD_ZONE`) даёт 0, за её
-пределами мощность начинается с минимальной (`MIN_POWER` = 20), линейно растёт до
-`MAX_POWER` и округляется до `POWER_STEP` = 5.
+мощность: мёртвая зона ±5 % (`JOYSTICK_DEAD_ZONE`) даёт 0, за её пределами мощность
+начинается с `minPower` из настроек (по умолчанию `MIN_POWER` = 20), линейно растёт
+до `maxPower` и округляется до `POWER_STEP` = 5.
 
 `motorActions.drive(signedPower)` → `MotorService.drive`: знак задаёт направление,
-модуль — целевую мощность (при необходимости поднимается до `MIN_POWER`);
+модуль — целевую мощность (при необходимости поднимается до `minPower`);
 `motorStore.power` (слайдер) при этом не меняется. Ноль направление не сбрасывает —
 мощность плавно снижается до нуля, поэтому быстрый перевод джойстика через центр в
 другую сторону проходит штатную паузу реверса 250 мс. `stop()` вызывается только
@@ -188,23 +242,27 @@ UI (компоненты экрана)
 
 ## Транспорт BLE — `WedoBleClient`
 
-Синглтон (`getWedoClient()`), руки не в React.
+Синглтон (`getWedoClient()`), живёт вне React и не знает о сторах и доменных типах.
+Отдаёт снапшот `BleState` и события через `subscribe(listener)`; связку с `hubStore`
+делает `hubActions`.
 
 - **Сканирование** — по всем устройствам, локальный фильтр по имени
-  (`lpf2`, `wedo`, `u0001`). Имя ненадёжно (см. протокол), но advertising-UUID в
-  ble-plx-фильтр не пробрасывается без дублирования нативного кода.
+  (`lpf2`, `wedo`, `u0001`) при `scanFilter = 'hubName'`. Имя ненадёжно (см. протокол),
+  но advertising-UUID в ble-plx-фильтр не пробрасывается без дублирования нативного кода.
 - **Соединение** — таймаут 10 с, затем `discoverAllServicesAndCharacteristics`,
   на Android запрашивается `ConnectionPriority.High`.
 - **Характеристики** — Output Command ищется в сервисе `0x4f0e`, Port Type и
   Button — в сервисе `0x1523`.
 - **Порты** — парсер `parsePortTypeEvent` фильтрует внешние порты 1–2, тип `0x01`
-  добавляет порт с мотором, отключение — убирает.
-- **Запись** — если моторы ещё не обнаружены, команда уходит на порт 1 (fallback).
-  Команда строится в `buildMotorCommand` и кодируется в base64.
-- **Безопасность** — сразу после подключения отправляется стоп; при отключении
-  отправляется стоп, затем `cancelConnection()`.
+  добавляет порт с мотором, отключение — убирает; список уходит в `BleState.motorPorts`.
+- **Запись** — явный `motorPort` из настроек имеет приоритет, иначе команда уходит на
+  все найденные моторы, а если их ещё нет — на порт 1 (fallback). Режим записи —
+  `writeType` из настроек; команда строится в `buildMotorCommand` и кодируется в base64.
+- **Безопасность** — сразу после подключения отправляется стоп, всегда с
+  `withResponse` (`SAFETY_WRITE_TYPE`); при отключении — тоже стоп, затем
+  `cancelConnection()`.
 - **Очистка** — при потере соединения и выключении Bluetooth локальное состояние
-  сбрасывается, `motorPorts` очищается.
+  сбрасывается, `motorPorts` очищается, событие уходит подписчикам.
 
 ## Разрешения (только Android)
 
@@ -225,8 +283,8 @@ UI (компоненты экрана)
 | Сканирование и подключение к хабу                      | реализовано                                                                                                                                          |
 | Автоопределение моторов по Port Type                   | реализовано                                                                                                                                          |
 | Управление моторами на портах 1–2                      | реализовано                                                                                                                                          |
-| Слайдер мощности, ramp, реверс с паузой                | реализовано (мощность 20–100, шаг 5)                                                                                                                 |
-| Джойстик: направление и мощность одним движением       | реализовано (режим «Джойстик», мёртвая зона ±5 %, мощность 20–100)                                                                                   |
+| Слайдер мощности, ramp, реверс с паузой                | реализовано (мощность `minPower`–`maxPower`, по умолчанию 20–100, шаг 5; лимиты в настройках)                                                         |
+| Джойстик: направление и мощность одним движением       | реализовано (режим «Джойстик», мёртвая зона ±5 %, мощность `minPower`–`maxPower`)                                                                     |
 | Heartbeat для удержания мощности                       | реализовано                                                                                                                                          |
 | Повтор потерянной команды                              | реализовано (до 3 попыток)                                                                                                                           |
 | Стоп при сворачивании приложения и потере хаба         | реализовано                                                                                                                                          |
@@ -286,12 +344,13 @@ buildTools 37.0.0, NDK 28.2.13676358, Node 22.11+.
 
 ```sh
 npm run ts-check   # tsc --noEmit
-npm run lint       # ESLint (legacy .eslintrc.js)
+npm run lint       # ESLint (flat eslint.config.js, включая границы слоёв)
 npm test           # Jest
 ```
 
-Тесты покрывают `MotorController` (ramp, реверс, троттлинг), `MotorService`
-(очередь, повторы, сброс по хабу, `drive`), `getJoystickPower` и сторы.
+Тесты покрывают `MotorController` (ramp, реверс, троттлинг, конфиг), `MotorService`
+(очередь, повторы, сброс по хабу, `drive`, настройки), `getJoystickPower`, `hubStore`,
+`settingsStore` и `motorStore`.
 
 ## Безопасность зависимостей
 

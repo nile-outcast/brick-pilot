@@ -1,6 +1,7 @@
 import type { Nullable } from 'typescript-extended-types'
 import { isNullish } from 'typescript-extended-types'
 
+import { useSettingsStore } from '@/entities/settings'
 import { getWedoClient } from '@/shared/ble/WedoBleClient'
 
 import type { MotorTransport } from './MotorService'
@@ -19,7 +20,14 @@ export function getMotorService(): MotorService {
 
     const transport: MotorTransport = {
       isReady: () => client.isReady(),
-      send: power => client.sendMotorCommand(power),
+      send: power => {
+        const settings = useSettingsStore.getState()
+
+        return client.sendMotorCommand(power, {
+          writeType: settings.writeType,
+          port: settings.motorPort,
+        })
+      },
     }
 
     service = new MotorService(transport)

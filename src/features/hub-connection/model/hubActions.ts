@@ -1,21 +1,58 @@
+import type { Nullable } from 'typescript-extended-types'
+import { isNullish } from 'typescript-extended-types'
+
+import {
+  setHubBatteryLevel,
+  setHubDevices,
+  setHubMotorPorts,
+  setHubStatus,
+  useHubStore,
+} from '@/entities/hub'
+import { useSettingsStore } from '@/entities/settings'
 import { getWedoClient } from '@/shared/ble/WedoBleClient'
-import { setHubStatus } from '@/shared/ble/hubStore'
 import { ensureBlePermissions } from '@/shared/ble/permissions'
+import type { BleState } from '@/shared/ble/types'
+
+let unsubscribeBle: Nullable<() => void> = null
 
 /**
- * Hub connection actions: thin wrappers over WedoBleClient.
- * Permission checks live here so the client stays transport-only.
+ * Map a transport snapshot into hubStore.
+ * permission_denied is owned by this feature (the client knows nothing about
+ * it), so it survives until the user retries.
+ */
+const applyBleState = (state: BleState): void => {
+  const keepPermissionDenied =
+    state.status === 'idle' &&
+    useHubStore.getState().status === 'permission_denied'
+
+  if (!keepPermissionDenied) {
+    setHubStatus(state.status)
+  }
+
+  setHubDevices(state.devices)
+  setHubMotorPorts(state.motorPorts)
+  setHubBatteryLevel(state.batteryLevel)
+}
+
+/**
+ * Hub connection actions: bridge between the WedoBleClient transport and
+ * hubStore. Permission checks live here so the client stays transport-only.
  */
 export const hubActions = {
   /**
-   * Check Bluetooth state once on mount.
+   * Subscribe to transport events and check the Bluetooth state once on mount.
+   * Idempotent: the subscription is created only once.
    */
   initialize(): void {
-    getWedoClient()
-      .initialize()
-      .catch(() => {
-        // Status already set inside client
-      })
+    const client = getWedoClient()
+
+    if (isNullish(unsubscribeBle)) {
+      unsubscribeBle = client.subscribe(applyBleState)
+    }
+
+    client.initialize().catch(() => {
+      // Status is reported through transport events
+    })
   },
 
   /**
@@ -28,7 +65,9 @@ export const hubActions = {
       return
     }
 
-    await getWedoClient().startScan()
+    await getWedoClient().startScan({
+      filter: useSettingsStore.getState().scanFilter,
+    })
   },
 
   /**
@@ -51,7 +90,7 @@ export const hubActions = {
     try {
       await getWedoClient().connect(deviceId)
     } catch {
-      // Status already set to 'error' inside client
+      // Status is reported through transport events
     }
   },
 

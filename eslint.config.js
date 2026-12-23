@@ -104,6 +104,66 @@ module.exports = [
           next: '*',
         },
       ],
+      // Layers import only downwards: screens -> features -> entities -> shared.
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          zones: [
+            {
+              target: './src/shared',
+              from: [
+                './src/entities',
+                './src/features',
+                './src/screens',
+                './src/app',
+              ],
+              message:
+                'shared не знает о домене: импорт из entities/features/screens/app запрещён.',
+            },
+            {
+              target: './src/entities',
+              from: ['./src/features', './src/screens', './src/app'],
+              message:
+                'entities импортирует только shared: импорт выше по слоям запрещён.',
+            },
+            {
+              target: './src/features',
+              from: ['./src/screens', './src/app'],
+              message:
+                'features импортирует только entities и shared: импорт экранов и app запрещён.',
+            },
+            {
+              target: './src/screens',
+              from: ['./src/app'],
+              message: 'Экраны не импортируют app: связку собирает app.',
+            },
+            {
+              target: './src/entities/hub',
+              from: ['./src/entities/settings'],
+              message:
+                'Cross-import между сущностями запрещён: связку собирает фича или экран.',
+            },
+            {
+              target: './src/entities/settings',
+              from: ['./src/entities/hub'],
+              message:
+                'Cross-import между сущностями запрещён: связку собирает фича или экран.',
+            },
+            {
+              target: './src/features/hub-connection',
+              from: ['./src/features/motor-control'],
+              message:
+                'Cross-import между фичами запрещён: связку собирает экран.',
+            },
+            {
+              target: './src/features/motor-control',
+              from: ['./src/features/hub-connection'],
+              message:
+                'Cross-import между фичами запрещён: связку собирает экран.',
+            },
+          ],
+        },
+      ],
       // Import order: builtin -> external -> internal (@/) -> parent -> sibling
       // -> index; alphabetized, with a blank line between groups.
       'import-x/order': [
@@ -134,7 +194,11 @@ module.exports = [
   {
     // Relative imports up the directory tree are allowed inside a slice
     // (e.g. components -> model), but leaving the slice is only via @/.
-    files: ['src/features/*/*/*.{ts,tsx}', 'src/screens/*/*/*.{ts,tsx}'],
+    files: [
+      'src/features/*/*/*.{ts,tsx}',
+      'src/entities/*/*/*.{ts,tsx}',
+      'src/screens/*/*/*.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

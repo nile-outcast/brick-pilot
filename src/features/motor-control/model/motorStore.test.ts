@@ -1,4 +1,4 @@
-import { DEFAULT_POWER } from '@/shared/config/constants'
+import { DEFAULT_SETTINGS } from '@/entities/settings'
 
 import {
   setMotorControlMode,
@@ -10,7 +10,7 @@ import {
 describe('motorStore', () => {
   beforeEach(() => {
     useMotorStore.setState({
-      power: DEFAULT_POWER,
+      power: DEFAULT_SETTINGS.defaultPower,
       direction: 'stopped',
       controlMode: 'buttons',
     })
@@ -18,7 +18,7 @@ describe('motorStore', () => {
 
   it('starts with default power, stopped direction and buttons mode', () => {
     expect(useMotorStore.getState()).toEqual({
-      power: DEFAULT_POWER,
+      power: DEFAULT_SETTINGS.defaultPower,
       direction: 'stopped',
       controlMode: 'buttons',
     })
@@ -33,7 +33,7 @@ describe('motorStore', () => {
     it('keeps the same state object when power did not change', () => {
       const before = useMotorStore.getState()
 
-      setMotorPower(DEFAULT_POWER)
+      setMotorPower(DEFAULT_SETTINGS.defaultPower)
       expect(useMotorStore.getState()).toBe(before)
     })
   })
