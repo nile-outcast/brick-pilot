@@ -3,13 +3,9 @@ import { AppState } from 'react-native'
 import type { Nullable } from 'typescript-extended-types'
 import { isDefined } from 'typescript-extended-types'
 
-import { useHubStore } from '@/shared/ble/hubStore'
-import {
-  HEARTBEAT_INTERVAL,
-  MAX_POWER,
-  MIN_POWER,
-  TICK_INTERVAL,
-} from '@/shared/config/constants'
+import { useHubStore } from '@/entities/hub'
+import { useSettingsStore } from '@/entities/settings'
+import { TICK_INTERVAL } from '@/shared/config/constants'
 
 import type { MotorDirection } from './MotorController'
 import { MotorController } from './MotorController'
@@ -27,10 +23,6 @@ export interface MotorTransport {
 /** Maximum attempts to deliver a single command */
 const MAX_SEND_ATTEMPTS = 3
 
-/** Clamp a user-facing power value into MIN_POWER..MAX_POWER */
-const clampPower = (power: number): number =>
-  Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(power)))
-
 /**
  * MotorService - imperative control loop outside React.
  *
@@ -46,6 +38,7 @@ export class MotorService {
   private tickInterval: Nullable<ReturnType<typeof setInterval>> = null
   private heartbeatInterval: Nullable<ReturnType<typeof setInterval>> = null
   private unsubscribeHub: Nullable<() => void> = null
+  private unsubscribeSettings: Nullable<() => void> = null
   private appStateSubscription: Nullable<
     ReturnType<typeof AppState.addEventListener>
   > = null
@@ -70,16 +63,46 @@ export class MotorService {
 
     this.started = true
 
+    const settings = useSettingsStore.getState()
+
+    this.controller.configure({
+      rampStep: settings.rampStep,
+      reversePause: settings.reversePause,
+    })
+
     this.tickInterval = setInterval(() => this.onTick(), TICK_INTERVAL)
     this.heartbeatInterval = setInterval(
       () => this.onHeartbeat(),
-      HEARTBEAT_INTERVAL,
+      settings.heartbeatInterval,
     )
 
     // Reset motor when hub connection is lost
     this.unsubscribeHub = useHubStore.subscribe((state, prev) => {
       if (prev.status === 'ready' && state.status !== 'ready') {
         this.reset()
+      }
+    })
+
+    this.unsubscribeSettings = useSettingsStore.subscribe((state, prev) => {
+      if (
+        state.rampStep !== prev.rampStep ||
+        state.reversePause !== prev.reversePause
+      ) {
+        this.controller.configure({
+          rampStep: state.rampStep,
+          reversePause: state.reversePause,
+        })
+      }
+
+      if (state.heartbeatInterval !== prev.heartbeatInterval) {
+        this.restartHeartbeat(state.heartbeatInterval)
+      }
+
+      if (
+        state.maxPower !== prev.maxPower ||
+        state.minPower !== prev.minPower
+      ) {
+        this.applyPowerLimits()
       }
     })
 
@@ -115,6 +138,11 @@ export class MotorService {
       this.unsubscribeHub = null
     }
 
+    if (isDefined(this.unsubscribeSettings)) {
+      this.unsubscribeSettings()
+      this.unsubscribeSettings = null
+    }
+
     if (isDefined(this.appStateSubscription)) {
       this.appStateSubscription.remove()
       this.appStateSubscription = null
@@ -123,10 +151,10 @@ export class MotorService {
 
   /**
    * Update slider power; applies immediately when motor is running.
-   * The value is clamped to MIN_POWER..MAX_POWER.
+   * The value is clamped to settings.minPower..settings.maxPower.
    */
   setPower(power: number): void {
-    const clamped = clampPower(power)
+    const clamped = this.clampPower(power)
     setMotorPower(clamped)
 
     const direction = useMotorStore.getState().direction
@@ -161,9 +189,9 @@ export class MotorService {
 
   /**
    * Drive the motor from the joystick: signed power sets both direction and power.
-   * A non-zero magnitude is raised to at least MIN_POWER, so the motor never
-   * receives a value it cannot move at. Zero keeps the current direction and
-   * ramps power down to zero, so crossing the joystick center still triggers
+   * A non-zero magnitude is raised to at least settings.minPower, so the motor
+   * never receives a value it cannot move at. Zero keeps the current direction
+   * and ramps power down to zero, so crossing the joystick center still triggers
    * the reverse pause.
    */
   drive(signedPower: number): void {
@@ -172,9 +200,10 @@ export class MotorService {
     }
 
     const now = this.now()
+    const { minPower, maxPower } = useSettingsStore.getState()
     const clamped = Math.max(
-      -MAX_POWER,
-      Math.min(MAX_POWER, Math.round(signedPower)),
+      -maxPower,
+      Math.min(maxPower, Math.round(signedPower)),
     )
 
     if (clamped === 0) {
@@ -189,7 +218,7 @@ export class MotorService {
       return
     }
 
-    const power = Math.max(MIN_POWER, Math.abs(clamped))
+    const power = Math.max(minPower, Math.abs(clamped))
     const direction: MotorDirection = clamped > 0 ? 'forward' : 'backward'
     this.controller.setDirection(direction, power, now)
     setMotorDirection(direction)
@@ -200,9 +229,41 @@ export class MotorService {
       return
     }
 
-    const power = clampPower(useMotorStore.getState().power)
+    const power = this.clampPower(useMotorStore.getState().power)
     this.controller.setDirection(direction, power, this.now())
     setMotorDirection(direction)
+  }
+
+  /**
+   * Clamp a user-facing power value into settings.minPower..settings.maxPower.
+   */
+  private clampPower(power: number): number {
+    const { minPower, maxPower } = useSettingsStore.getState()
+
+    return Math.max(minPower, Math.min(maxPower, Math.round(power)))
+  }
+
+  /**
+   * Restart the heartbeat timer with a new interval.
+   */
+  private restartHeartbeat(interval: number): void {
+    if (isDefined(this.heartbeatInterval)) {
+      clearInterval(this.heartbeatInterval)
+    }
+
+    this.heartbeatInterval = setInterval(() => this.onHeartbeat(), interval)
+  }
+
+  /**
+   * Keep the current power within the configured limits.
+   */
+  private applyPowerLimits(): void {
+    const power = useMotorStore.getState().power
+    const clamped = this.clampPower(power)
+
+    if (clamped !== power) {
+      this.setPower(clamped)
+    }
   }
 
   /**

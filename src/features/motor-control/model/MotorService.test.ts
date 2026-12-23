@@ -1,7 +1,16 @@
 import { AppState } from 'react-native'
 
-import { resetHubStore, setHubStatus, useHubStore } from '@/shared/ble/hubStore'
-import { DEFAULT_POWER, MIN_POWER } from '@/shared/config/constants'
+import { resetHubStore, setHubStatus, useHubStore } from '@/entities/hub'
+import {
+  DEFAULT_SETTINGS,
+  resetSettings,
+  setSettingsHeartbeatInterval,
+  setSettingsMaxPower,
+  setSettingsMinPower,
+  setSettingsRampStep,
+  setSettingsReversePause,
+} from '@/entities/settings'
+import { MIN_POWER } from '@/shared/config/constants'
 
 import { MotorService } from './MotorService'
 import { useMotorStore } from './motorStore'
@@ -20,8 +29,9 @@ describe('MotorService', () => {
   beforeEach(() => {
     jest.useFakeTimers()
     resetHubStore()
+    resetSettings()
     useMotorStore.setState({
-      power: DEFAULT_POWER,
+      power: DEFAULT_SETTINGS.defaultPower,
       direction: 'stopped',
       controlMode: 'buttons',
     })
@@ -74,7 +84,9 @@ describe('MotorService', () => {
       expect(transport.send).toHaveBeenLastCalledWith(75)
 
       await jest.advanceTimersByTimeAsync(50)
-      expect(transport.send).toHaveBeenLastCalledWith(DEFAULT_POWER)
+      expect(transport.send).toHaveBeenLastCalledWith(
+        DEFAULT_SETTINGS.defaultPower,
+      )
     })
 
     it('sends negative power when moving backward', async () => {
@@ -97,7 +109,9 @@ describe('MotorService', () => {
       await jest.advanceTimersByTimeAsync(100)
       // Only heartbeat may fire, no ramp commands
       expect(
-        transport.send.mock.calls.every(([power]) => power === DEFAULT_POWER),
+        transport.send.mock.calls.every(
+          ([power]) => power === DEFAULT_SETTINGS.defaultPower,
+        ),
       ).toBe(true)
     })
   })
@@ -202,7 +216,7 @@ describe('MotorService', () => {
       transport.send.mockClear()
 
       await jest.advanceTimersByTimeAsync(250)
-      expect(transport.send).toHaveBeenCalledWith(DEFAULT_POWER)
+      expect(transport.send).toHaveBeenCalledWith(DEFAULT_SETTINGS.defaultPower)
     })
 
     it('does not send while stopped', async () => {
@@ -391,6 +405,102 @@ describe('MotorService', () => {
       expect(transport.send).toHaveBeenCalledWith(0)
       expect(useMotorStore.getState().direction).toBe('stopped')
       expect(addEventListenerSpy).toHaveBeenCalled()
+    })
+  })
+
+  describe('settings', () => {
+    it('clamps power to the configured maxPower', () => {
+      setSettingsMaxPower(60)
+
+      service.setPower(90)
+      expect(useMotorStore.getState().power).toBe(60)
+    })
+
+    it('lowers current power when maxPower decreases', () => {
+      setHubStatus('ready')
+      service.start()
+      service.setPower(90)
+
+      setSettingsMaxPower(60)
+      expect(useMotorStore.getState().power).toBe(60)
+    })
+
+    it('uses rampStep from settings', async () => {
+      setSettingsRampStep(10)
+
+      setHubStatus('ready')
+      service.start()
+      service.startForward()
+
+      await jest.advanceTimersByTimeAsync(50)
+      expect(transport.send).toHaveBeenLastCalledWith(10)
+    })
+
+    it('uses reversePause from settings', async () => {
+      setSettingsReversePause(500)
+
+      setHubStatus('ready')
+      service.start()
+      service.startForward()
+      await jest.advanceTimersByTimeAsync(200)
+
+      transport.send.mockClear()
+      service.startBackward()
+
+      await jest.advanceTimersByTimeAsync(400)
+      const negative = transport.send.mock.calls.filter(([power]) => power < 0)
+      expect(negative).toHaveLength(0)
+    })
+
+    it('restarts the heartbeat with a new interval', async () => {
+      setHubStatus('ready')
+      service.start()
+      service.startForward()
+      await jest.advanceTimersByTimeAsync(200)
+
+      transport.send.mockClear()
+      setSettingsHeartbeatInterval(100)
+
+      await jest.advanceTimersByTimeAsync(100)
+      expect(transport.send).toHaveBeenCalledWith(DEFAULT_SETTINGS.defaultPower)
+    })
+
+    it('drives with the configured maxPower', async () => {
+      setSettingsMaxPower(60)
+
+      setHubStatus('ready')
+      service.start()
+      service.drive(-500)
+
+      await jest.advanceTimersByTimeAsync(300)
+      expect(transport.send).toHaveBeenLastCalledWith(-60)
+    })
+
+    it('clamps power to the configured minPower', () => {
+      setSettingsMinPower(40)
+
+      service.setPower(5)
+      expect(useMotorStore.getState().power).toBe(40)
+    })
+
+    it('raises current power when minPower increases', () => {
+      setHubStatus('ready')
+      service.start()
+      service.setPower(30)
+
+      setSettingsMinPower(40)
+      expect(useMotorStore.getState().power).toBe(40)
+    })
+
+    it('drives with the configured minPower', async () => {
+      setSettingsMinPower(40)
+
+      setHubStatus('ready')
+      service.start()
+      service.drive(5)
+
+      await jest.advanceTimersByTimeAsync(300)
+      expect(transport.send).toHaveBeenLastCalledWith(40)
     })
   })
 

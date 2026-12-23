@@ -49,6 +49,22 @@ describe('getJoystickPower', () => {
     expect(getJoystickPower(-1)).toBe(-MAX_POWER)
   })
 
+  it('scales the offset to maxPower', () => {
+    expect(getJoystickPower(1, MIN_POWER, 60)).toBe(60)
+    expect(getJoystickPower(-1, MIN_POWER, 60)).toBe(-60)
+    expect(getJoystickPower(2, MIN_POWER, 60)).toBe(60)
+  })
+
+  it('scales the offset from minPower', () => {
+    const edge = JOYSTICK_DEAD_ZONE / MAX_POWER
+
+    expect(getJoystickPower(1, 30, 60)).toBe(60)
+    expect(getJoystickPower(-1, 30, 60)).toBe(-60)
+    expect(getJoystickPower(edge + 0.01, 30, 60)).toBe(30)
+    expect(getJoystickPower(-edge - 0.01, 30, 60)).toBe(-30)
+    expect(getJoystickPower(0.5, 30, 60)).toBeGreaterThanOrEqual(30)
+  })
+
   it('rounds power to POWER_STEP', () => {
     const samples = [0.2, 0.35, 0.5, 0.63, 0.77, 0.91]
 

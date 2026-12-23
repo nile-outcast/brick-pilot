@@ -9,11 +9,15 @@ const DEAD_ZONE_RATIO = JOYSTICK_DEAD_ZONE / MAX_POWER
 
 /**
  * Convert a normalized joystick offset (-1..1) into signed motor power
- * (-MAX_POWER..MAX_POWER). Values inside the dead zone produce 0; outside of it
- * the power starts at MIN_POWER, scales linearly up to MAX_POWER and is rounded
+ * (-maxPower..maxPower). Values inside the dead zone produce 0; outside of it
+ * the power starts at minPower, scales linearly up to maxPower and is rounded
  * to POWER_STEP.
  */
-export function getJoystickPower(offset: number): number {
+export function getJoystickPower(
+  offset: number,
+  minPower: number = MIN_POWER,
+  maxPower: number = MAX_POWER,
+): number {
   if (!Number.isFinite(offset)) {
     return 0
   }
@@ -26,12 +30,12 @@ export function getJoystickPower(offset: number): number {
   }
 
   const ratio = (magnitude - DEAD_ZONE_RATIO) / (1 - DEAD_ZONE_RATIO)
-  const scaled = MIN_POWER + ratio * (MAX_POWER - MIN_POWER)
+  const scaled = minPower + ratio * (maxPower - minPower)
   const stepped = Math.max(
-    MIN_POWER,
+    minPower,
     Math.round(scaled / POWER_STEP) * POWER_STEP,
   )
-  const power = Math.min(MAX_POWER, stepped)
+  const power = Math.min(maxPower, stepped)
 
   return clamped < 0 ? -power : power
 }
