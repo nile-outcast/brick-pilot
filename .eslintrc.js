@@ -5,6 +5,8 @@ module.exports = {
   rules: {
     // Массивы — только Array<T> (.kodarules, п. 2).
     '@typescript-eslint/array-type': ['error', { default: 'generic' }],
+    // Фигурные скобки обязательны у всех блоков (if/else/for/while).
+    curly: ['error', 'all'],
     'no-restricted-syntax': [
       'error',
       {
@@ -61,6 +63,30 @@ module.exports = {
           'error',
           { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
         ],
+        // Пустые строки перед return/блоками/if и после них.
+        'padding-line-between-statements': [
+          'error',
+          {
+            blankLine: 'always',
+            prev: '*',
+            next: [
+              'return',
+              'block-like',
+              'throw',
+              'if',
+              'default',
+              'case',
+              'break',
+              'class',
+              'function',
+            ],
+          },
+          {
+            blankLine: 'always',
+            prev: ['block-like', 'throw', 'if'],
+            next: '*',
+          },
+        ],
       },
     },
     {
@@ -89,4 +115,4 @@ module.exports = {
       },
     },
   ],
-};
+}

@@ -104,7 +104,7 @@ enum MotorType { Motor, Tilt }
 - `npm test` — Jest
 
 ОФОРМЛЕНИЕ:
-- Prettier: одинарные кавычки, `trailingComma: 'all'`, `arrowParens: 'avoid'`, точка с запятой.
+- Prettier: одинарные кавычки, `trailingComma: 'all'`, `arrowParens: 'avoid'`, без точек с запятой.
 - Форматирование применяется при сохранении в редакторе — правь так, будто оно уже применено.
 - Комментарии в коде — на английском (как в существующих файлах).
 - Проверка результата: `npm run ts-check`, `npm run lint` и `npm test` должны проходить без ошибок.
