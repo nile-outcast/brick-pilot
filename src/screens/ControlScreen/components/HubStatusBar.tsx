@@ -1,8 +1,9 @@
 import { hubActions, useHubStore } from '@/features/hub-connection';
 import type { HubStatus } from '@/shared/ble/types';
-import { Button } from '@/shared/ui/Button';
+import { BatteryIndicator } from '@/shared/ui/BatteryIndicator';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { isDefined } from 'typescript-extended-types';
 
 const STATUS_LABELS: Record<HubStatus, string> = {
   idle: 'Не подключено',
@@ -26,6 +27,7 @@ const STATUS_COLORS: Record<HubStatus, string> = {
 
 export function HubStatusBar() {
   const status = useHubStore(state => state.status);
+  const batteryLevel = useHubStore(state => state.batteryLevel);
   const isReady = status === 'ready';
 
   return (
@@ -38,13 +40,23 @@ export function HubStatusBar() {
           <Text style={styles.statusText}>{STATUS_LABELS[status]}</Text>
         </View>
         {isReady && (
-          <Button
-            style={styles.button}
-            textStyle={styles.buttonText}
-            title="Отключиться"
-            variant="danger"
-            onPress={hubActions.disconnect}
-          />
+          <View style={styles.actions}>
+            {isDefined(batteryLevel) && (
+              <BatteryIndicator level={batteryLevel} />
+            )}
+            <Pressable
+              style={({ pressed }) => [
+                styles.disconnectButton,
+                pressed && styles.disconnectButtonPressed,
+              ]}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Отключить хаб"
+              onPress={hubActions.disconnect}
+            >
+              <Text style={styles.disconnectIcon}>✕</Text>
+            </Pressable>
+          </View>
         )}
       </View>
     </View>
@@ -53,10 +65,10 @@ export function HubStatusBar() {
 
 const styles = StyleSheet.create({
   container: {
+    margin: 16,
     padding: 16,
     backgroundColor: '#1e293b',
     borderRadius: 12,
-    margin: 16,
   },
   statusRow: {
     flexDirection: 'row',
@@ -70,21 +82,37 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   dot: {
+    marginRight: 8,
     width: 10,
     height: 10,
     borderRadius: 5,
-    marginRight: 8,
   },
   statusText: {
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
   },
-  button: {
-    paddingVertical: 6,
-    marginVertical: -6,
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  buttonText: {
-    fontSize: 14,
+  disconnectButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBlock: -6,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#dc2626',
+  },
+  disconnectButtonPressed: {
+    backgroundColor: '#b91c1c',
+  },
+  disconnectIcon: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 18,
   },
 });

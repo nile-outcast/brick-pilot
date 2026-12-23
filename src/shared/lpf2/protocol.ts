@@ -1,5 +1,6 @@
 import { Buffer } from 'buffer';
-import type { Maybe } from 'typescript-extended-types';
+import type { Maybe, Nullable } from 'typescript-extended-types';
+import { isNullish } from 'typescript-extended-types';
 
 /**
  * LPF2 (LEGO WeDo 2.0) BLE protocol constants and utilities.
@@ -24,6 +25,12 @@ export const CHAR_PORT_TYPE = '00001527-1212-efde-1523-785feabcd123';
 /** Button characteristic */
 export const CHAR_BUTTON = '00001526-1212-efde-1523-785feabcd123';
 
+/** Standard GATT Battery Service UUID */
+export const BATTERY_SERVICE = '0000180f-0000-1000-8000-00805f9b34fb';
+
+/** Standard GATT Battery Level characteristic UUID (uint8 percent) */
+export const CHAR_BATTERY_LEVEL = '00002a19-0000-1000-8000-00805f9b34fb';
+
 /** Default motor port */
 export const MOTOR_PORT = 0x01;
 
@@ -42,6 +49,7 @@ export const buildMotorCommand = (
   port = MOTOR_PORT,
 ): Uint8Array => {
   const p = clampPower(power);
+
   // eslint-disable-next-line no-bitwise
   return Uint8Array.from([port & 0xff, 0x01, 0x01, p & 0xff]);
 };
@@ -59,11 +67,34 @@ export const fromBase64 = (base64: string): Uint8Array =>
   Uint8Array.from(Buffer.from(base64, 'base64'));
 
 /**
+ * Parse Battery Level characteristic value (uint8 percent).
+ * Returns null when the payload is empty.
+ */
+export const parseBatteryLevel = (base64: string): Nullable<number> => {
+  if (!base64) {
+    return null;
+  }
+
+  const bytes = fromBase64(base64);
+  const value = bytes[0];
+
+  if (isNullish(value)) {
+    return null;
+  }
+
+  return Math.max(0, Math.min(100, value));
+};
+
+/**
  * Check if device name matches known LPF2/WeDo hub patterns.
  * Hub may rename itself after first connection (e.g., "u0001").
  */
 export const isLikelyHubName = (name?: Maybe<string>): boolean => {
-  if (!name) return false;
+  if (!name) {
+    return false;
+  }
+
   const n = name.trim().toLowerCase();
+
   return n.includes('lpf2') || n.includes('wedo') || n === 'u0001';
 };

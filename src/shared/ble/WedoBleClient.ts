@@ -2,13 +2,16 @@ import { SCAN_TIMEOUT } from '@/shared/config/constants';
 import type { PortEvent } from '@/shared/lpf2/portType';
 import { parsePortTypeEvent } from '@/shared/lpf2/portType';
 import {
+  BATTERY_SERVICE,
   buildMotorCommand,
+  CHAR_BATTERY_LEVEL,
   CHAR_OUTPUT_COMMAND,
   CHAR_PORT_TYPE,
   CHAR_SENSOR_VALUE,
   CONTROLLER_SERVICE,
   fromBase64,
   isLikelyHubName,
+  parseBatteryLevel,
   toBase64,
   WEDO_SERVICE,
 } from '@/shared/lpf2/protocol';
@@ -19,6 +22,7 @@ import type { Nullable } from 'typescript-extended-types';
 import { isDefined, isNullish } from 'typescript-extended-types';
 import {
   resetHubStore,
+  setHubBatteryLevel,
   setHubDevices,
   setHubMotorPorts,
   setHubStatus,
@@ -172,6 +176,7 @@ class WedoBleClient {
 
       await this.subscribeToPortType();
       await this.subscribeToSensorValue();
+      await this.readBatteryLevel();
 
       device.onDisconnected(() => {
         this.handleDisconnect();
@@ -254,6 +259,26 @@ class WedoBleClient {
   }
 
   /**
+   * Read hub battery level from the standard GATT Battery Level characteristic.
+   * Silently ignored when the hub does not expose it.
+   */
+  private async readBatteryLevel(): Promise<void> {
+    if (isNullish(this.device)) return;
+
+    try {
+      const characteristic = await this.device.readCharacteristicForService(
+        BATTERY_SERVICE,
+        CHAR_BATTERY_LEVEL,
+      );
+      const value = characteristic.value;
+      setHubBatteryLevel(isNullish(value) ? null : parseBatteryLevel(value));
+    } catch (e) {
+      console.warn('[WedoBleClient] Failed to read battery level:', e);
+      setHubBatteryLevel(null);
+    }
+  }
+
+  /**
    * Handle Port Type event.
    */
   private handlePortEvent(event: PortEvent): void {
@@ -282,6 +307,7 @@ class WedoBleClient {
     this.outputCharacteristic = null;
     this.motorPorts.clear();
     setHubMotorPorts([]);
+    setHubBatteryLevel(null);
   }
 
   /**

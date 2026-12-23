@@ -1,3 +1,4 @@
+import type { Nullable } from 'typescript-extended-types';
 import { create } from 'zustand';
 import type { HubDevice, HubStatus } from './types';
 
@@ -8,12 +9,14 @@ export interface HubState {
   status: HubStatus;
   devices: Array<HubDevice>;
   motorPorts: Array<number>;
+  batteryLevel: Nullable<number>;
 }
 
 const INITIAL_STATE: HubState = {
   status: 'idle',
   devices: [],
   motorPorts: [],
+  batteryLevel: null,
 };
 
 /**
@@ -44,8 +47,18 @@ export const setHubMotorPorts = (ports: Array<number>): void => {
     const same =
       prev.motorPorts.length === ports.length &&
       prev.motorPorts.every((port, index) => port === ports[index]);
+
     return same ? prev : { motorPorts: ports };
   });
+};
+
+/**
+ * Update hub battery level. No-op when the level did not change.
+ */
+export const setHubBatteryLevel = (level: Nullable<number>): void => {
+  useHubStore.setState(prev =>
+    Object.is(prev.batteryLevel, level) ? prev : { batteryLevel: level },
+  );
 };
 
 /**

@@ -1,5 +1,6 @@
 import {
   resetHubStore,
+  setHubBatteryLevel,
   setHubDevices,
   setHubMotorPorts,
   setHubStatus,
@@ -16,6 +17,7 @@ describe('hubStore', () => {
       status: 'idle',
       devices: [],
       motorPorts: [],
+      batteryLevel: null,
     });
   });
 
@@ -67,11 +69,33 @@ describe('hubStore', () => {
     });
   });
 
+  describe('setHubBatteryLevel', () => {
+    it('updates battery level', () => {
+      setHubBatteryLevel(80);
+      expect(useHubStore.getState().batteryLevel).toBe(80);
+    });
+
+    it('keeps the same state object when level did not change', () => {
+      setHubBatteryLevel(80);
+      const before = useHubStore.getState();
+
+      setHubBatteryLevel(80);
+      expect(useHubStore.getState()).toBe(before);
+    });
+
+    it('clears battery level with null', () => {
+      setHubBatteryLevel(80);
+      setHubBatteryLevel(null);
+      expect(useHubStore.getState().batteryLevel).toBeNull();
+    });
+  });
+
   describe('resetHubStore', () => {
     it('clears all state', () => {
       setHubStatus('ready');
       setHubDevices([{ id: 'hub-1', name: 'LPF2' }]);
       setHubMotorPorts([1]);
+      setHubBatteryLevel(80);
 
       resetHubStore();
 
@@ -79,6 +103,7 @@ describe('hubStore', () => {
         status: 'idle',
         devices: [],
         motorPorts: [],
+        batteryLevel: null,
       });
     });
   });
