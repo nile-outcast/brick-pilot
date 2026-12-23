@@ -101,10 +101,10 @@ const styles = StyleSheet.create({
   disconnectButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBlock: -6,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    marginBlock: -12,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: '#dc2626',
   },
   disconnectButtonPressed: {
@@ -112,8 +112,6 @@ const styles = StyleSheet.create({
   },
   disconnectIcon: {
     color: '#ffffff',
-    fontSize: 16,
     fontWeight: '700',
-    lineHeight: 18,
   },
 })
