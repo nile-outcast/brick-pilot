@@ -44,10 +44,10 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    paddingVertical: 20,
-    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 20,
+    borderRadius: 12,
   },
   forward: {
     backgroundColor: '#22c55e',

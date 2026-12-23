@@ -30,10 +30,10 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   label: {
+    marginBottom: 8,
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-    marginBottom: 8,
     textAlign: 'center',
   },
   slider: {

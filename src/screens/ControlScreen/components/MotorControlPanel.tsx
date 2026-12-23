@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    paddingHorizontal: 16,
     gap: 12,
+    paddingHorizontal: 16,
   },
 });
