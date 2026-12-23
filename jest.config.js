@@ -6,4 +6,4 @@ module.exports = {
   transformIgnorePatterns: [
     'node_modules/(?!(react-native|@react-native|react-native-ble-plx|@react-native-community)/)',
   ],
-};
+}

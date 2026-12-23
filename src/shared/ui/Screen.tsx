@@ -1,18 +1,18 @@
-import React from 'react';
-import type { ViewStyle } from 'react-native';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React from 'react'
+import type { ViewStyle } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 interface ScreenProps {
-  children: React.ReactNode;
-  style?: ViewStyle;
+  children: React.ReactNode
+  style?: ViewStyle
 }
 
 /**
  * Full-screen container that respects safe area insets.
  */
 export function Screen({ children, style }: ScreenProps) {
-  const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets()
 
   return (
     <View
@@ -24,7 +24,7 @@ export function Screen({ children, style }: ScreenProps) {
     >
       {children}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -32,4 +32,4 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#12141c',
   },
-});
+})

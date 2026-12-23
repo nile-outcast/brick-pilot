@@ -1,60 +1,63 @@
-import { getJoystickPower, motorActions } from '@/features/motor-control';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native';
-import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
+import { getJoystickPower, motorActions } from '@/features/motor-control'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
+import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
+import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native'
 
 /** Height of the touch area and of the thumb */
-const THUMB_SIZE = 64;
+const THUMB_SIZE = 64
 /** Height of the visible rail the thumb slides along */
-const TRACK_HEIGHT = 24;
+const TRACK_HEIGHT = 24
 
 export function DriveJoystick() {
-  const position = useRef(new Animated.Value(0)).current;
-  const widthRef = useRef(0);
-  const trackLeftRef = useRef(0);
-  const lastPowerRef = useRef(0);
+  const position = useRef(new Animated.Value(0)).current
+  const widthRef = useRef(0)
+  const trackLeftRef = useRef(0)
+  const lastPowerRef = useRef(0)
 
-  const [trackWidth, setTrackWidth] = useState(0);
-  const [signedPower, setSignedPower] = useState(0);
+  const [trackWidth, setTrackWidth] = useState(0)
+  const [signedPower, setSignedPower] = useState(0)
 
   // On Android locationX becomes relative to a parent view once the finger
   // leaves the track, so track-relative math is done from absolute pageX.
   const handleTouch = useCallback(
     (pageX: number) => {
-      const width = widthRef.current;
+      const width = widthRef.current
 
-      if (width <= 0) return;
+      if (width <= 0) {
+        return
+      }
 
-      const half = width / 2;
+      const half = width / 2
       const offset = Math.max(
         -1,
         Math.min(1, (pageX - trackLeftRef.current - half) / half),
-      );
+      )
 
-      position.stopAnimation();
-      position.setValue(offset);
+      position.stopAnimation()
+      position.setValue(offset)
 
-      const power = getJoystickPower(offset);
+      const power = getJoystickPower(offset)
+
       if (power !== lastPowerRef.current) {
-        lastPowerRef.current = power;
-        setSignedPower(power);
-        motorActions.drive(power);
+        lastPowerRef.current = power
+        setSignedPower(power)
+        motorActions.drive(power)
       }
     },
     [position],
-  );
+  )
 
   const release = useCallback(() => {
-    lastPowerRef.current = 0;
-    setSignedPower(0);
+    lastPowerRef.current = 0
+    setSignedPower(0)
     Animated.spring(position, {
       toValue: 0,
       speed: 20,
       bounciness: 0,
       useNativeDriver: true,
-    }).start();
-    motorActions.stop();
-  }, [position]);
+    }).start()
+    motorActions.stop()
+  }, [position])
 
   const panResponder = useMemo(
     () =>
@@ -64,9 +67,9 @@ export function DriveJoystick() {
         onPanResponderTerminationRequest: () => false,
         onShouldBlockNativeResponder: () => true,
         onPanResponderGrant: (event: GestureResponderEvent) => {
-          const { pageX, locationX } = event.nativeEvent;
-          trackLeftRef.current = pageX - locationX;
-          handleTouch(pageX);
+          const { pageX, locationX } = event.nativeEvent
+          trackLeftRef.current = pageX - locationX
+          handleTouch(pageX)
         },
         onPanResponderMove: (event: GestureResponderEvent) =>
           handleTouch(event.nativeEvent.pageX),
@@ -74,15 +77,15 @@ export function DriveJoystick() {
         onPanResponderTerminate: release,
       }),
     [handleTouch, release],
-  );
+  )
 
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    const width = event.nativeEvent.layout.width;
-    widthRef.current = width;
-    setTrackWidth(width);
-  }, []);
+    const width = event.nativeEvent.layout.width
+    widthRef.current = width
+    setTrackWidth(width)
+  }, [])
 
-  const maxOffset = Math.max(0, trackWidth / 2 - THUMB_SIZE / 2);
+  const maxOffset = Math.max(0, trackWidth / 2 - THUMB_SIZE / 2)
   const translateX = useMemo(
     () =>
       position.interpolate({
@@ -90,15 +93,15 @@ export function DriveJoystick() {
         outputRange: [-maxOffset, maxOffset],
       }),
     [position, maxOffset],
-  );
+  )
 
-  const isForward = signedPower > 0;
-  const isBackward = signedPower < 0;
+  const isForward = signedPower > 0
+  const isBackward = signedPower < 0
   const label = isForward
     ? `Вперёд: ${signedPower}%`
     : isBackward
     ? `Назад: ${Math.abs(signedPower)}%`
-    : 'Стоп';
+    : 'Стоп'
 
   return (
     <View style={styles.container}>
@@ -129,7 +132,7 @@ export function DriveJoystick() {
         />
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -179,4 +182,4 @@ const styles = StyleSheet.create({
   backwardThumb: {
     backgroundColor: '#3b82f6',
   },
-});
+})

@@ -1,18 +1,24 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 
-const LOW_BATTERY_THRESHOLD = 20;
-const MEDIUM_BATTERY_THRESHOLD = 50;
-const BATTERY_INNER_WIDTH = 25;
+const LOW_BATTERY_THRESHOLD = 20
+const MEDIUM_BATTERY_THRESHOLD = 50
+const BATTERY_INNER_WIDTH = 25
 
 const getBatteryColor = (level: number): string => {
-  if (level <= LOW_BATTERY_THRESHOLD) return '#ef4444';
-  if (level <= MEDIUM_BATTERY_THRESHOLD) return '#f59e0b';
-  return '#22c55e';
-};
+  if (level <= LOW_BATTERY_THRESHOLD) {
+    return '#ef4444'
+  }
+
+  if (level <= MEDIUM_BATTERY_THRESHOLD) {
+    return '#f59e0b'
+  }
+
+  return '#22c55e'
+}
 
 interface BatteryIndicatorProps {
-  level: number;
+  level: number
 }
 
 /**
@@ -20,9 +26,9 @@ interface BatteryIndicatorProps {
  * Color depends on the level: red <= 20%, amber <= 50%, green otherwise.
  */
 export function BatteryIndicator({ level }: BatteryIndicatorProps) {
-  const clamped = Math.max(0, Math.min(100, level));
-  const color = getBatteryColor(clamped);
-  const fillWidth = Math.round((clamped / 100) * BATTERY_INNER_WIDTH);
+  const clamped = Math.max(0, Math.min(100, level))
+  const color = getBatteryColor(clamped)
+  const fillWidth = Math.round((clamped / 100) * BATTERY_INNER_WIDTH)
 
   return (
     <View style={styles.container}>
@@ -36,7 +42,7 @@ export function BatteryIndicator({ level }: BatteryIndicatorProps) {
       <View style={[styles.tip, { backgroundColor: color }]} />
       <Text style={[styles.text, { color }]}>{clamped}%</Text>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -67,4 +73,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-});
+})

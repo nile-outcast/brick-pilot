@@ -1,29 +1,29 @@
-import { getWedoClient } from '@/shared/ble/WedoBleClient';
-import type { Nullable } from 'typescript-extended-types';
-import { isNullish } from 'typescript-extended-types';
-import type { MotorTransport } from './MotorService';
-import { MotorService } from './MotorService';
-import type { MotorControlMode } from './motorStore';
-import { setMotorControlMode } from './motorStore';
+import { getWedoClient } from '@/shared/ble/WedoBleClient'
+import type { Nullable } from 'typescript-extended-types'
+import { isNullish } from 'typescript-extended-types'
+import type { MotorTransport } from './MotorService'
+import { MotorService } from './MotorService'
+import type { MotorControlMode } from './motorStore'
+import { setMotorControlMode } from './motorStore'
 
-let service: Nullable<MotorService> = null;
+let service: Nullable<MotorService> = null
 
 /**
  * Get (lazily create) the MotorService singleton bound to the BLE client.
  */
 export function getMotorService(): MotorService {
   if (isNullish(service)) {
-    const client = getWedoClient();
+    const client = getWedoClient()
 
     const transport: MotorTransport = {
       isReady: () => client.isReady(),
       send: power => client.sendMotorCommand(power),
-    };
+    }
 
-    service = new MotorService(transport);
+    service = new MotorService(transport)
   }
 
-  return service;
+  return service
 }
 
 /**
@@ -34,56 +34,56 @@ export const motorActions = {
    * Start the control loop (call on mount).
    */
   start(): void {
-    getMotorService().start();
+    getMotorService().start()
   },
 
   /**
    * Stop timers and listeners (call on unmount).
    */
   dispose(): void {
-    getMotorService().dispose();
+    getMotorService().dispose()
   },
 
   /**
    * Update slider power (0-100).
    */
   setPower(power: number): void {
-    getMotorService().setPower(power);
+    getMotorService().setPower(power)
   },
 
   /**
    * Start moving forward (press and hold).
    */
   startForward(): void {
-    getMotorService().startForward();
+    getMotorService().startForward()
   },
 
   /**
    * Start moving backward (press and hold).
    */
   startBackward(): void {
-    getMotorService().startBackward();
+    getMotorService().startBackward()
   },
 
   /**
    * Stop the motor immediately.
    */
   stop(): void {
-    getMotorService().stop();
+    getMotorService().stop()
   },
 
   /**
    * Drive the motor from the joystick (-100..100, sign is direction).
    */
   drive(signedPower: number): void {
-    getMotorService().drive(signedPower);
+    getMotorService().drive(signedPower)
   },
 
   /**
    * Switch between button and joystick control; stops the motor first.
    */
   setControlMode(mode: MotorControlMode): void {
-    getMotorService().stop();
-    setMotorControlMode(mode);
+    getMotorService().stop()
+    setMotorControlMode(mode)
   },
-};
+}

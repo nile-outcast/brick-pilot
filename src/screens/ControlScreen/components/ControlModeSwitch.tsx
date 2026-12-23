@@ -1,20 +1,20 @@
-import type { MotorControlMode } from '@/features/motor-control';
-import { motorActions, useMotorStore } from '@/features/motor-control';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { MotorControlMode } from '@/features/motor-control'
+import { motorActions, useMotorStore } from '@/features/motor-control'
+import React from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 const OPTIONS: Array<{ mode: MotorControlMode; label: string }> = [
   { mode: 'buttons', label: 'Кнопки' },
   { mode: 'joystick', label: 'Джойстик' },
-];
+]
 
 export function ControlModeSwitch() {
-  const mode = useMotorStore(state => state.controlMode);
+  const mode = useMotorStore(state => state.controlMode)
 
   return (
     <View style={styles.container}>
       {OPTIONS.map(option => {
-        const isActive = option.mode === mode;
+        const isActive = option.mode === mode
 
         return (
           <Pressable
@@ -28,10 +28,10 @@ export function ControlModeSwitch() {
               {option.label}
             </Text>
           </Pressable>
-        );
+        )
       })}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -57,4 +57,4 @@ const styles = StyleSheet.create({
   activeLabel: {
     color: '#ffffff',
   },
-});
+})

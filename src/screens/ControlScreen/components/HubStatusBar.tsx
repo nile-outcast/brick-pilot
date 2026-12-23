@@ -1,9 +1,9 @@
-import { hubActions, useHubStore } from '@/features/hub-connection';
-import type { HubStatus } from '@/shared/ble/types';
-import { BatteryIndicator } from '@/shared/ui/BatteryIndicator';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { isDefined } from 'typescript-extended-types';
+import { hubActions, useHubStore } from '@/features/hub-connection'
+import type { HubStatus } from '@/shared/ble/types'
+import { BatteryIndicator } from '@/shared/ui/BatteryIndicator'
+import React from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { isDefined } from 'typescript-extended-types'
 
 const STATUS_LABELS: Record<HubStatus, string> = {
   idle: 'Не подключено',
@@ -13,7 +13,7 @@ const STATUS_LABELS: Record<HubStatus, string> = {
   connecting: 'Подключение...',
   ready: 'Подключено',
   error: 'Ошибка',
-};
+}
 
 const STATUS_COLORS: Record<HubStatus, string> = {
   idle: '#94a3b8',
@@ -23,12 +23,12 @@ const STATUS_COLORS: Record<HubStatus, string> = {
   connecting: '#f59e0b',
   ready: '#22c55e',
   error: '#ef4444',
-};
+}
 
 export function HubStatusBar() {
-  const status = useHubStore(state => state.status);
-  const batteryLevel = useHubStore(state => state.batteryLevel);
-  const isReady = status === 'ready';
+  const status = useHubStore(state => state.status)
+  const batteryLevel = useHubStore(state => state.batteryLevel)
+  const isReady = status === 'ready'
 
   return (
     <View style={styles.container}>
@@ -60,7 +60,7 @@ export function HubStatusBar() {
         )}
       </View>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -115,4 +115,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 18,
   },
-});
+})

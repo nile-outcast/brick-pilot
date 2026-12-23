@@ -1,4 +1,4 @@
-import type { Maybe } from 'typescript-extended-types';
+import type { Maybe } from 'typescript-extended-types'
 
 /**
  * BLE connection status for the hub.
@@ -10,21 +10,21 @@ export type HubStatus =
   | 'scanning'
   | 'connecting'
   | 'ready'
-  | 'error';
+  | 'error'
 
 /**
  * Discovered BLE device.
  */
 export interface HubDevice {
-  id: string;
-  name?: Maybe<string>;
-  rssi?: Maybe<number>;
+  id: string
+  name?: Maybe<string>
+  rssi?: Maybe<number>
 }
 
 /**
  * Motor port information.
  */
 export interface MotorPort {
-  port: number;
-  deviceType: string;
+  port: number
+  deviceType: string
 }

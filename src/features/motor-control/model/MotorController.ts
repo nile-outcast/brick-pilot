@@ -2,23 +2,23 @@ import {
   RAMP_STEP,
   REVERSE_PAUSE,
   TICK_INTERVAL,
-} from '@/shared/config/constants';
-import type { Nullable } from 'typescript-extended-types';
+} from '@/shared/config/constants'
+import type { Nullable } from 'typescript-extended-types'
 
 /**
  * Motor control direction.
  */
-export type MotorDirection = 'forward' | 'backward' | 'stopped';
+export type MotorDirection = 'forward' | 'backward' | 'stopped'
 
 /**
  * Motor control state.
  */
 export interface MotorState {
-  direction: MotorDirection;
-  targetPower: number;
-  currentPower: number;
-  reverseUntil: number;
-  lastSentPower: number;
+  direction: MotorDirection
+  targetPower: number
+  currentPower: number
+  reverseUntil: number
+  lastSentPower: number
 }
 
 /**
@@ -27,12 +27,12 @@ export interface MotorState {
  * All methods take an explicit `now` timestamp (ms) for deterministic testing.
  */
 export class MotorController {
-  private direction: MotorDirection = 'stopped';
-  private targetPower = 0;
-  private currentPower = 0;
-  private reverseUntil = 0;
-  private lastSentPower = 0;
-  private lastTickTime = 0;
+  private direction: MotorDirection = 'stopped'
+  private targetPower = 0
+  private currentPower = 0
+  private reverseUntil = 0
+  private lastSentPower = 0
+  private lastTickTime = 0
 
   /**
    * Get current state snapshot.
@@ -44,7 +44,7 @@ export class MotorController {
       currentPower: this.currentPower,
       reverseUntil: this.reverseUntil,
       lastSentPower: this.lastSentPower,
-    };
+    }
   }
 
   /**
@@ -53,25 +53,26 @@ export class MotorController {
    */
   setDirection(direction: MotorDirection, power: number, now: number): void {
     if (direction === 'stopped') {
-      this.direction = 'stopped';
-      this.targetPower = 0;
-      this.currentPower = 0;
-      this.reverseUntil = 0;
-      return;
+      this.direction = 'stopped'
+      this.targetPower = 0
+      this.currentPower = 0
+      this.reverseUntil = 0
+
+      return
     }
 
-    const clamped = Math.max(0, Math.min(100, Math.round(power)));
+    const clamped = Math.max(0, Math.min(100, Math.round(power)))
     const isReverse =
-      this.direction !== 'stopped' && this.direction !== direction;
+      this.direction !== 'stopped' && this.direction !== direction
 
     if (isReverse) {
       // Stop first, wait for reverse pause, then ramp up in new direction
-      this.reverseUntil = now + REVERSE_PAUSE;
-      this.currentPower = 0;
+      this.reverseUntil = now + REVERSE_PAUSE
+      this.currentPower = 0
     }
 
-    this.direction = direction;
-    this.targetPower = clamped;
+    this.direction = direction
+    this.targetPower = clamped
   }
 
   /**
@@ -82,15 +83,17 @@ export class MotorController {
     // Reverse pause: send a single stop command and wait
     if (now < this.reverseUntil) {
       if (this.lastSentPower !== 0) {
-        this.lastSentPower = 0;
-        return 0;
+        this.lastSentPower = 0
+
+        return 0
       }
-      return null;
+
+      return null
     }
 
     // Throttle: max 20 commands per second
     if (now - this.lastTickTime < TICK_INTERVAL) {
-      return null;
+      return null
     }
 
     // Ramp current power toward target
@@ -98,24 +101,25 @@ export class MotorController {
       this.currentPower = Math.min(
         this.targetPower,
         this.currentPower + RAMP_STEP,
-      );
+      )
     } else if (this.currentPower > this.targetPower) {
       this.currentPower = Math.max(
         this.targetPower,
         this.currentPower - RAMP_STEP,
-      );
+      )
     }
 
-    const signed = this.getSignedPower();
+    const signed = this.getSignedPower()
 
     // Nothing changed — no need to send
     if (signed === this.lastSentPower) {
-      return null;
+      return null
     }
 
-    this.lastTickTime = now;
-    this.lastSentPower = signed;
-    return signed;
+    this.lastTickTime = now
+    this.lastSentPower = signed
+
+    return signed
   }
 
   /**
@@ -124,39 +128,39 @@ export class MotorController {
   getSignedPower(): number {
     return this.direction === 'backward'
       ? -this.currentPower
-      : this.currentPower;
+      : this.currentPower
   }
 
   /**
    * Mark a power value as sent (e.g., when sending stop immediately).
    */
   markSent(power: number): void {
-    this.lastSentPower = power;
+    this.lastSentPower = power
   }
 
   /**
    * Check if motor should be considered running (commanding non-zero power).
    */
   isRunning(): boolean {
-    return this.direction !== 'stopped' && this.targetPower > 0;
+    return this.direction !== 'stopped' && this.targetPower > 0
   }
 
   /**
    * Check if reverse pause is currently active.
    */
   isReversePaused(now: number): boolean {
-    return now < this.reverseUntil;
+    return now < this.reverseUntil
   }
 
   /**
    * Reset controller to initial state.
    */
   reset(): void {
-    this.direction = 'stopped';
-    this.targetPower = 0;
-    this.currentPower = 0;
-    this.reverseUntil = 0;
-    this.lastSentPower = 0;
-    this.lastTickTime = 0;
+    this.direction = 'stopped'
+    this.targetPower = 0
+    this.currentPower = 0
+    this.reverseUntil = 0
+    this.lastSentPower = 0
+    this.lastTickTime = 0
   }
 }

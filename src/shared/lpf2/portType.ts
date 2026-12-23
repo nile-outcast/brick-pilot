@@ -13,19 +13,14 @@
  * - 0x24 = generic sensor
  */
 
-import type { Nullable } from 'typescript-extended-types';
+import type { Nullable } from 'typescript-extended-types'
 
-export type PortDeviceType =
-  | 'motor'
-  | 'tilt'
-  | 'motion'
-  | 'generic'
-  | 'unknown';
+export type PortDeviceType = 'motor' | 'tilt' | 'motion' | 'generic' | 'unknown'
 
 export interface PortEvent {
-  port: number;
-  attached: boolean;
-  deviceType: Nullable<PortDeviceType>;
+  port: number
+  attached: boolean
+  deviceType: Nullable<PortDeviceType>
 }
 
 const DEVICE_TYPES: Record<number, PortDeviceType> = {
@@ -33,31 +28,39 @@ const DEVICE_TYPES: Record<number, PortDeviceType> = {
   0x22: 'tilt',
   0x23: 'motion',
   0x24: 'generic',
-};
+}
 
 /** External ports 1-2 are user-accessible; internal ports 3-6 are ignored */
-const EXTERNAL_PORTS = new Set([1, 2]);
+const EXTERNAL_PORTS = new Set([1, 2])
 
 /**
  * Parse Port Type notification event.
  * Returns null if event is invalid or from internal port.
  */
 export function parsePortTypeEvent(bytes: Uint8Array): Nullable<PortEvent> {
-  if (bytes.length < 2) return null;
-
-  const port = bytes[0];
-  if (!EXTERNAL_PORTS.has(port)) return null;
-
-  const attached = bytes[1] === 0x01;
-  if (!attached) {
-    return { port, attached: false, deviceType: null };
+  if (bytes.length < 2) {
+    return null
   }
 
-  if (bytes.length < 4) return null;
+  const port = bytes[0]
+
+  if (!EXTERNAL_PORTS.has(port)) {
+    return null
+  }
+
+  const attached = bytes[1] === 0x01
+
+  if (!attached) {
+    return { port, attached: false, deviceType: null }
+  }
+
+  if (bytes.length < 4) {
+    return null
+  }
 
   return {
     port,
     attached: true,
     deviceType: DEVICE_TYPES[bytes[3]] ?? 'unknown',
-  };
+  }
 }

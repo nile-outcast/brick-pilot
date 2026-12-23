@@ -1,10 +1,10 @@
-import { useHubStore } from '@/features/hub-connection';
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useHubStore } from '@/features/hub-connection'
+import React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 
 export function MotorPortsBadge() {
-  const motorPorts = useHubStore(state => state.motorPorts);
-  const hasMotors = motorPorts.length > 0;
+  const motorPorts = useHubStore(state => state.motorPorts)
+  const hasMotors = motorPorts.length > 0
 
   return (
     <View style={styles.container}>
@@ -16,7 +16,7 @@ export function MotorPortsBadge() {
         <Text style={styles.warning}>Мотор не найден</Text>
       )}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -34,4 +34,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
-});
+})

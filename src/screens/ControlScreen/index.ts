@@ -1,1 +1,1 @@
-export { ControlScreen } from './ControlScreen';
+export { ControlScreen } from './ControlScreen'

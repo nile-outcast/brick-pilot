@@ -1,11 +1,11 @@
-import { motorActions, useMotorStore } from '@/features/motor-control';
-import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config/constants';
-import Slider from '@react-native-community/slider';
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { motorActions, useMotorStore } from '@/features/motor-control'
+import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config/constants'
+import Slider from '@react-native-community/slider'
+import React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 
 export function PowerSlider() {
-  const power = useMotorStore(state => state.power);
+  const power = useMotorStore(state => state.power)
 
   return (
     <View style={styles.container}>
@@ -22,7 +22,7 @@ export function PowerSlider() {
         thumbTintColor="#3b82f6"
       />
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -40,4 +40,4 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 40,
   },
-});
+})

@@ -1,6 +1,6 @@
-import { setHubStatus } from '@/shared/ble/hubStore';
-import { ensureBlePermissions } from '@/shared/ble/permissions';
-import { getWedoClient } from '@/shared/ble/WedoBleClient';
+import { setHubStatus } from '@/shared/ble/hubStore'
+import { ensureBlePermissions } from '@/shared/ble/permissions'
+import { getWedoClient } from '@/shared/ble/WedoBleClient'
 
 /**
  * Hub connection actions: thin wrappers over WedoBleClient.
@@ -15,7 +15,7 @@ export const hubActions = {
       .initialize()
       .catch(() => {
         // Status already set inside client
-      });
+      })
   },
 
   /**
@@ -23,17 +23,19 @@ export const hubActions = {
    */
   async scan(): Promise<void> {
     if (!(await ensureBlePermissions())) {
-      setHubStatus('permission_denied');
-      return;
+      setHubStatus('permission_denied')
+
+      return
     }
-    await getWedoClient().startScan();
+
+    await getWedoClient().startScan()
   },
 
   /**
    * Stop scanning.
    */
   cancelScan(): void {
-    getWedoClient().stopScan();
+    getWedoClient().stopScan()
   },
 
   /**
@@ -41,11 +43,13 @@ export const hubActions = {
    */
   async connect(deviceId: string): Promise<void> {
     if (!(await ensureBlePermissions())) {
-      setHubStatus('permission_denied');
-      return;
+      setHubStatus('permission_denied')
+
+      return
     }
+
     try {
-      await getWedoClient().connect(deviceId);
+      await getWedoClient().connect(deviceId)
     } catch {
       // Status already set to 'error' inside client
     }
@@ -55,6 +59,6 @@ export const hubActions = {
    * Disconnect from the hub.
    */
   async disconnect(): Promise<void> {
-    await getWedoClient().disconnect();
+    await getWedoClient().disconnect()
   },
-};
+}

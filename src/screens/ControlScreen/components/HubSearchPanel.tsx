@@ -1,19 +1,19 @@
-import { hubActions, useHubStore } from '@/features/hub-connection';
-import { Button } from '@/shared/ui/Button';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { isDefined } from 'typescript-extended-types';
+import { hubActions, useHubStore } from '@/features/hub-connection'
+import { Button } from '@/shared/ui/Button'
+import React from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { isDefined } from 'typescript-extended-types'
 
 export function HubSearchPanel() {
-  const status = useHubStore(state => state.status);
-  const devices = useHubStore(state => state.devices);
+  const status = useHubStore(state => state.status)
+  const devices = useHubStore(state => state.devices)
 
   if (status === 'connecting') {
-    return null;
+    return null
   }
 
-  const isScanning = status === 'scanning';
-  const hasDevices = devices.length > 0;
+  const isScanning = status === 'scanning'
+  const hasDevices = devices.length > 0
 
   return (
     <View style={styles.container}>
@@ -47,7 +47,7 @@ export function HubSearchPanel() {
         <Button title="Найти хабы" onPress={hubActions.scan} />
       )}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -82,4 +82,4 @@ const styles = StyleSheet.create({
     color: '#94a3b8',
     fontSize: 14,
   },
-});
+})

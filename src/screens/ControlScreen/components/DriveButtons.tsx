@@ -1,9 +1,9 @@
-import { motorActions, useMotorStore } from '@/features/motor-control';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { motorActions, useMotorStore } from '@/features/motor-control'
+import React from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 export function DriveButtons() {
-  const direction = useMotorStore(state => state.direction);
+  const direction = useMotorStore(state => state.direction)
 
   return (
     <View style={styles.container}>
@@ -33,7 +33,7 @@ export function DriveButtons() {
         <Text style={styles.buttonText}>Вперёд</Text>
       </Pressable>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -67,4 +67,4 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
   },
-});
+})

@@ -1,12 +1,12 @@
-import React from 'react';
-import type { PressableProps, TextStyle, ViewStyle } from 'react-native';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import React from 'react'
+import type { PressableProps, TextStyle, ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 
 interface ButtonProps extends PressableProps {
-  title: string;
-  variant?: 'primary' | 'secondary' | 'danger';
-  style?: ViewStyle;
-  textStyle?: TextStyle;
+  title: string
+  variant?: 'primary' | 'secondary' | 'danger'
+  style?: ViewStyle
+  textStyle?: TextStyle
 }
 
 /**
@@ -34,7 +34,7 @@ export function Button({
     >
       <Text style={[styles.text, textStyle]}>{title}</Text>
     </Pressable>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -65,4 +65,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-});
+})
