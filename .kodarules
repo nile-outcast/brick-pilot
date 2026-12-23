@@ -74,6 +74,9 @@ enum MotorType { Motor, Tilt }
   связку собирает экран.
 - Импорт из фичи — только через её публичный `index.ts`.
 - Смешанный импорт (`import { x, type T }`) разводи на `import` и `import type`.
+- Порядок импортов (`import-x/order`): builtin → external → internal (`@/`) → parent (`../`) →
+  sibling (`./`) → index → unknown; внутри группы — по алфавиту; между группами — пустая строка.
+  Сортировка исправляется `npm run lint:fix`.
 
 СОСТОЯНИЕ И СЕРВИСЫ:
 - Источник истины для UI — Zustand-сторы (`hubStore`, `motorStore`); компоненты читают их селекторами.
@@ -99,7 +102,7 @@ enum MotorType { Motor, Tilt }
 КОМАНДЫ:
 - `npm start` — Metro
 - `npm run android` — сборка и запуск debug на подключённом Android-устройстве
-- `npm run lint` / `npm run lint:fix` — ESLint (legacy `.eslintrc.js`)
+- `npm run lint` / `npm run lint:fix` — ESLint (flat `eslint.config.js`)
 - `npm run ts-check` — `tsc --noEmit`
 - `npm test` — Jest
 
