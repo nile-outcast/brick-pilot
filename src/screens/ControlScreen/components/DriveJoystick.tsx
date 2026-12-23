@@ -1,7 +1,8 @@
-import { getJoystickPower, motorActions } from '@/features/motor-control'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native'
+
+import { getJoystickPower, motorActions } from '@/features/motor-control'
 
 /** Height of the touch area and of the thumb */
 const THUMB_SIZE = 64

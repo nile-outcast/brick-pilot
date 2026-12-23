@@ -1,5 +1,6 @@
 import type { Nullable } from 'typescript-extended-types'
 import { create } from 'zustand'
+
 import type { HubDevice, HubStatus } from './types'
 
 /**

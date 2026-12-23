@@ -1,10 +1,8 @@
 import { AppState } from 'react-native'
-import {
-  resetHubStore,
-  setHubStatus,
-  useHubStore,
-} from '../../../shared/ble/hubStore'
-import { DEFAULT_POWER, MIN_POWER } from '../../../shared/config/constants'
+
+import { resetHubStore, setHubStatus, useHubStore } from '@/shared/ble/hubStore'
+import { DEFAULT_POWER, MIN_POWER } from '@/shared/config/constants'
+
 import { MotorService } from './MotorService'
 import { useMotorStore } from './motorStore'
 

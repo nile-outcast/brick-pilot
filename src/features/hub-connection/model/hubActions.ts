@@ -1,6 +1,6 @@
+import { getWedoClient } from '@/shared/ble/WedoBleClient'
 import { setHubStatus } from '@/shared/ble/hubStore'
 import { ensureBlePermissions } from '@/shared/ble/permissions'
-import { getWedoClient } from '@/shared/ble/WedoBleClient'
 
 /**
  * Hub connection actions: thin wrappers over WedoBleClient.

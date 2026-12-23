@@ -1,6 +1,8 @@
-import { getWedoClient } from '@/shared/ble/WedoBleClient'
 import type { Nullable } from 'typescript-extended-types'
 import { isNullish } from 'typescript-extended-types'
+
+import { getWedoClient } from '@/shared/ble/WedoBleClient'
+
 import type { MotorTransport } from './MotorService'
 import { MotorService } from './MotorService'
 import type { MotorControlMode } from './motorStore'

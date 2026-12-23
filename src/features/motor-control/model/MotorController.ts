@@ -1,9 +1,10 @@
+import type { Nullable } from 'typescript-extended-types'
+
 import {
   RAMP_STEP,
   REVERSE_PAUSE,
   TICK_INTERVAL,
 } from '@/shared/config/constants'
-import type { Nullable } from 'typescript-extended-types'
 
 /**
  * Motor control direction.

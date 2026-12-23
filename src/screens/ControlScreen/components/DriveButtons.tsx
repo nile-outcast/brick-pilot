@@ -1,6 +1,7 @@
-import { motorActions, useMotorStore } from '@/features/motor-control'
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+
+import { motorActions, useMotorStore } from '@/features/motor-control'
 
 export function DriveButtons() {
   const direction = useMotorStore(state => state.direction)

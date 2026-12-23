@@ -1,4 +1,5 @@
-import { DEFAULT_POWER } from '../../../shared/config/constants'
+import { DEFAULT_POWER } from '@/shared/config/constants'
+
 import {
   setMotorControlMode,
   setMotorDirection,

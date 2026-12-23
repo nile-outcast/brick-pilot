@@ -1,5 +1,7 @@
-import { DEFAULT_POWER } from '@/shared/config/constants'
 import { create } from 'zustand'
+
+import { DEFAULT_POWER } from '@/shared/config/constants'
+
 import type { MotorDirection } from './MotorController'
 
 /**

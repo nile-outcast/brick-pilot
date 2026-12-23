@@ -1,3 +1,9 @@
+import { Platform } from 'react-native'
+import type { Characteristic, Device } from 'react-native-ble-plx'
+import { BleManager, ConnectionPriority, State } from 'react-native-ble-plx'
+import type { Nullable } from 'typescript-extended-types'
+import { isDefined, isNullish } from 'typescript-extended-types'
+
 import { SCAN_TIMEOUT } from '@/shared/config/constants'
 import type { PortEvent } from '@/shared/lpf2/portType'
 import { parsePortTypeEvent } from '@/shared/lpf2/portType'
@@ -15,11 +21,7 @@ import {
   toBase64,
   WEDO_SERVICE,
 } from '@/shared/lpf2/protocol'
-import { Platform } from 'react-native'
-import type { Characteristic, Device } from 'react-native-ble-plx'
-import { BleManager, ConnectionPriority, State } from 'react-native-ble-plx'
-import type { Nullable } from 'typescript-extended-types'
-import { isDefined, isNullish } from 'typescript-extended-types'
+
 import {
   resetHubStore,
   setHubBatteryLevel,

@@ -1,8 +1,10 @@
+import React, { useEffect } from 'react'
+import { StyleSheet, View } from 'react-native'
+
 import { hubActions, useHubStore } from '@/features/hub-connection'
 import { motorActions } from '@/features/motor-control'
 import { Screen } from '@/shared/ui/Screen'
-import React, { useEffect } from 'react'
-import { StyleSheet, View } from 'react-native'
+
 import { HubSearchPanel, HubStatusBar, MotorControlPanel } from './components'
 
 export function ControlScreen() {

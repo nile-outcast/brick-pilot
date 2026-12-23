@@ -1,8 +1,9 @@
-import { hubActions, useHubStore } from '@/features/hub-connection'
-import { Button } from '@/shared/ui/Button'
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { isDefined } from 'typescript-extended-types'
+
+import { hubActions, useHubStore } from '@/features/hub-connection'
+import { Button } from '@/shared/ui/Button'
 
 export function HubSearchPanel() {
   const status = useHubStore(state => state.status)

@@ -4,10 +4,11 @@
  * @format
  */
 
-import { ControlScreen } from '@/screens/ControlScreen'
 import React from 'react'
 import { StatusBar } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+
+import { ControlScreen } from '@/screens/ControlScreen'
 
 function App() {
   return (

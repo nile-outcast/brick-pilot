@@ -4,6 +4,7 @@ import {
   MIN_POWER,
   POWER_STEP,
 } from '@/shared/config/constants'
+
 import { getJoystickPower } from './joystickPower'
 
 describe('getJoystickPower', () => {

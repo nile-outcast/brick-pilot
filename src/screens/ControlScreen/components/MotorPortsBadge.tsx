@@ -1,6 +1,7 @@
-import { useHubStore } from '@/features/hub-connection'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+
+import { useHubStore } from '@/features/hub-connection'
 
 export function MotorPortsBadge() {
   const motorPorts = useHubStore(state => state.motorPorts)

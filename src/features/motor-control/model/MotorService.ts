@@ -1,3 +1,8 @@
+import type { AppStateStatus } from 'react-native'
+import { AppState } from 'react-native'
+import type { Nullable } from 'typescript-extended-types'
+import { isDefined } from 'typescript-extended-types'
+
 import { useHubStore } from '@/shared/ble/hubStore'
 import {
   HEARTBEAT_INTERVAL,
@@ -5,10 +10,7 @@ import {
   MIN_POWER,
   TICK_INTERVAL,
 } from '@/shared/config/constants'
-import type { AppStateStatus } from 'react-native'
-import { AppState } from 'react-native'
-import type { Nullable } from 'typescript-extended-types'
-import { isDefined } from 'typescript-extended-types'
+
 import type { MotorDirection } from './MotorController'
 import { MotorController } from './MotorController'
 import { setMotorDirection, setMotorPower, useMotorStore } from './motorStore'

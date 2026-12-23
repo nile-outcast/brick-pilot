@@ -1,8 +1,9 @@
-import { motorActions, useMotorStore } from '@/features/motor-control'
-import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config/constants'
 import Slider from '@react-native-community/slider'
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+
+import { motorActions, useMotorStore } from '@/features/motor-control'
+import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config/constants'
 
 export function PowerSlider() {
   const power = useMotorStore(state => state.power)
