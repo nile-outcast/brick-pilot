@@ -1,6 +1,9 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
+import { colors, radii, spacing, typography } from '@/shared/theme'
+import { stateStyles } from '@/shared/ui'
+
 import { motorActions } from '../model/motorActions'
 import type { MotorControlMode } from '../model/motorStore'
 import { useMotorStore } from '../model/motorStore'
@@ -21,7 +24,11 @@ export function ControlModeSwitch() {
         return (
           <Pressable
             key={option.mode}
-            style={[styles.segment, isActive && styles.activeSegment]}
+            style={({ pressed }) => [
+              styles.segment,
+              isActive && styles.activeSegment,
+              pressed && stateStyles.pressed,
+            ]}
             accessibilityRole="button"
             accessibilityState={{ selected: isActive }}
             onPress={() => motorActions.setControlMode(option.mode)}
@@ -39,26 +46,23 @@ export function ControlModeSwitch() {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: '#1e293b',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#334155',
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
   },
   segment: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.sm,
   },
   activeSegment: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: colors.primary,
   },
   label: {
-    color: '#94a3b8',
-    fontSize: 14,
-    fontWeight: '600',
+    ...typography.labelStrong,
+    color: colors.textMuted,
     lineHeight: 24,
   },
   activeLabel: {
-    color: '#ffffff',
+    color: colors.textStrong,
   },
 })

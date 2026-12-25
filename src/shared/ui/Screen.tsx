@@ -3,6 +3,8 @@ import type { ViewStyle } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { colors } from '@/shared/theme'
+
 interface ScreenProps {
   children: React.ReactNode
   style?: ViewStyle
@@ -30,6 +32,6 @@ export function Screen({ children, style }: ScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#12141c',
+    backgroundColor: colors.background,
   },
 })

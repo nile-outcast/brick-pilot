@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { isDefined } from 'typescript-extended-types'
 
 import { useHubStore } from '@/entities/hub'
-import { Button } from '@/shared/ui/Button'
+import { colors, radii, spacing, typography } from '@/shared/theme'
+import { Button } from '@/shared/ui'
 
 import { hubActions } from '../model/hubActions'
 
@@ -55,34 +56,32 @@ export function HubSearchPanel() {
 
 const styles = StyleSheet.create({
   container: {
-    margin: 16,
+    margin: spacing.lg,
   },
   title: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 12,
+    ...typography.bodyStrong,
+    color: colors.textStrong,
+    marginBottom: spacing.md,
   },
   devicesList: {
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   deviceItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    backgroundColor: '#334155',
-    borderRadius: 8,
-    marginBottom: 6,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.sm,
+    marginBottom: spacing.sm,
   },
   deviceName: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
+    ...typography.bodyStrong,
+    color: colors.textStrong,
   },
   deviceRssi: {
-    color: '#94a3b8',
-    fontSize: 14,
+    ...typography.label,
+    color: colors.textMuted,
   },
 })

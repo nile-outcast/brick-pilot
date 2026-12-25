@@ -3,6 +3,7 @@ import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { useSettingsStore } from '@/entities/settings'
+import { colors, spacing, typography } from '@/shared/theme'
 
 import { motorActions } from '../model/motorActions'
 import { useMotorStore } from '../model/motorStore'
@@ -23,9 +24,9 @@ export function PowerSlider() {
         step={powerStep}
         value={power}
         onValueChange={motorActions.setPower}
-        minimumTrackTintColor="#3b82f6"
-        maximumTrackTintColor="#334155"
-        thumbTintColor="#3b82f6"
+        minimumTrackTintColor={colors.primary}
+        maximumTrackTintColor={colors.surfaceMuted}
+        thumbTintColor={colors.primary}
       />
     </View>
   )
@@ -33,13 +34,12 @@ export function PowerSlider() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    padding: spacing.lg,
   },
   label: {
-    marginBottom: 8,
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
+    ...typography.bodyStrong,
+    marginBottom: spacing.sm,
+    color: colors.textStrong,
     textAlign: 'center',
   },
   slider: {

@@ -1,0 +1,15 @@
+export const palette = {
+  slate950: '#12141c',
+  slate900: '#1e293b',
+  slate800: '#334155',
+  slate700: '#64748b',
+  slate500: '#94a3b8',
+  slate300: '#cbd5e1',
+  slate200: '#e2e8f0',
+  white: '#ffffff',
+  blue500: '#3b82f6',
+  green500: '#22c55e',
+  amber500: '#f59e0b',
+  red500: '#ef4444',
+  red600: '#dc2626',
+} as const

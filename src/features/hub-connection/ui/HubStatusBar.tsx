@@ -1,10 +1,12 @@
 import React from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { isDefined } from 'typescript-extended-types'
 
 import type { HubStatus } from '@/entities/hub'
 import { useHubStore } from '@/entities/hub'
-import { BatteryIndicator } from '@/shared/ui/BatteryIndicator'
+import { colors, radii, spacing, typography } from '@/shared/theme'
+import { BatteryIndicator, IconButton } from '@/shared/ui'
+import { CloseIcon } from '@/shared/ui/icons'
 
 import { hubActions } from '../model/hubActions'
 
@@ -19,13 +21,13 @@ const STATUS_LABELS: Record<HubStatus, string> = {
 }
 
 const STATUS_COLORS: Record<HubStatus, string> = {
-  idle: '#94a3b8',
-  bluetooth_off: '#ef4444',
-  permission_denied: '#ef4444',
-  scanning: '#94a3b8',
-  connecting: '#f59e0b',
-  ready: '#22c55e',
-  error: '#ef4444',
+  idle: colors.textMuted,
+  bluetooth_off: colors.danger,
+  permission_denied: colors.danger,
+  scanning: colors.textMuted,
+  connecting: colors.warning,
+  ready: colors.success,
+  error: colors.danger,
 }
 
 export function HubStatusBar() {
@@ -47,18 +49,15 @@ export function HubStatusBar() {
             {isDefined(batteryLevel) && (
               <BatteryIndicator level={batteryLevel} />
             )}
-            <Pressable
-              style={({ pressed }) => [
-                styles.disconnectButton,
-                pressed && styles.disconnectButtonPressed,
-              ]}
-              hitSlop={8}
-              accessibilityRole="button"
+            <IconButton
+              icon={CloseIcon}
+              size={16}
+              variant="danger"
+              color={colors.textOnAccent}
               accessibilityLabel="Отключить хаб"
               onPress={hubActions.disconnect}
-            >
-              <Text style={styles.disconnectIcon}>✕</Text>
-            </Pressable>
+              style={styles.disconnectButton}
+            />
           </View>
         )}
       </View>
@@ -68,16 +67,16 @@ export function HubStatusBar() {
 
 const styles = StyleSheet.create({
   container: {
-    margin: 16,
-    padding: 16,
-    backgroundColor: '#1e293b',
-    borderRadius: 10,
+    margin: spacing.lg,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
   },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: spacing.sm,
   },
   statusLabel: {
     flexDirection: 'row',
@@ -85,35 +84,21 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   dot: {
-    marginRight: 8,
+    marginRight: spacing.sm,
     width: 10,
     height: 10,
-    borderRadius: 5,
+    borderRadius: radii.full,
   },
   statusText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
+    ...typography.bodyStrong,
+    color: colors.textStrong,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
   },
   disconnectButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBlock: -12,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#dc2626',
-  },
-  disconnectButtonPressed: {
-    backgroundColor: '#b91c1c',
-  },
-  disconnectIcon: {
-    color: '#ffffff',
-    fontWeight: '700',
+    marginBlock: -spacing.md,
   },
 })

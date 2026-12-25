@@ -1,20 +1,22 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
+import { colors, spacing, typography } from '@/shared/theme'
+
 const LOW_BATTERY_THRESHOLD = 20
 const MEDIUM_BATTERY_THRESHOLD = 50
 const BATTERY_INNER_WIDTH = 25
 
 const getBatteryColor = (level: number): string => {
   if (level <= LOW_BATTERY_THRESHOLD) {
-    return '#ef4444'
+    return colors.danger
   }
 
   if (level <= MEDIUM_BATTERY_THRESHOLD) {
-    return '#f59e0b'
+    return colors.warning
   }
 
-  return '#22c55e'
+  return colors.success
 }
 
 interface BatteryIndicatorProps {
@@ -49,7 +51,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: spacing.xs,
   },
   frame: {
     alignItems: 'flex-start',
@@ -60,7 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   fill: {
-    height: 8,
+    height: '100%',
   },
   tip: {
     marginLeft: -3,
@@ -69,8 +71,7 @@ const styles = StyleSheet.create({
     borderRadius: 1,
   },
   text: {
+    ...typography.captionStrong,
     marginLeft: 3,
-    fontSize: 13,
-    fontWeight: '600',
   },
 })

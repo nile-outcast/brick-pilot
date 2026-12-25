@@ -9,8 +9,9 @@ import {
   setSettingsRampStep,
   useSettingsStore,
 } from '@/entities/settings'
-import { MAX_POWER, TICK_INTERVAL } from '@/shared/config/constants'
-import { NumberInput } from '@/shared/ui/NumberInput'
+import { MAX_POWER, TICK_INTERVAL } from '@/shared/config'
+import { spacing } from '@/shared/theme'
+import { NumberInput } from '@/shared/ui'
 
 /**
  * Editable motor settings. The motor port is detected automatically from
@@ -70,7 +71,7 @@ export function MotorSettingsPanel() {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 16,
-    paddingHorizontal: 16,
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
   },
 })

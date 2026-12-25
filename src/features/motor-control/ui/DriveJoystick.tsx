@@ -3,6 +3,7 @@ import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native'
 
 import { useSettingsStore } from '@/entities/settings'
+import { colors, spacing, typography } from '@/shared/theme'
 
 import { getJoystickPower } from '../model/joystickPower'
 import { motorActions } from '../model/motorActions'
@@ -144,21 +145,20 @@ export function DriveJoystick() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 32,
-    paddingVertical: 16,
+    paddingHorizontal: spacing.xxxl,
+    paddingVertical: spacing.lg,
   },
   label: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 8,
+    ...typography.bodyStrong,
+    color: colors.textStrong,
+    marginBottom: spacing.sm,
     textAlign: 'center',
   },
   forwardLabel: {
-    color: '#22c55e',
+    color: colors.success,
   },
   backwardLabel: {
-    color: '#3b82f6',
+    color: colors.primary,
   },
   track: {
     height: THUMB_SIZE,
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: TRACK_HEIGHT,
     borderRadius: TRACK_HEIGHT / 2,
-    backgroundColor: '#334155',
+    backgroundColor: colors.surfaceMuted,
   },
   thumb: {
     position: 'absolute',
@@ -178,15 +178,15 @@ const styles = StyleSheet.create({
     height: THUMB_SIZE,
     marginLeft: -THUMB_SIZE / 2,
     borderRadius: THUMB_SIZE / 2,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: colors.text,
     borderWidth: 2,
-    borderColor: '#ffffff',
+    borderColor: colors.textStrong,
     pointerEvents: 'none',
   },
   forwardThumb: {
-    backgroundColor: '#22c55e',
+    backgroundColor: colors.success,
   },
   backwardThumb: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: colors.primary,
   },
 })

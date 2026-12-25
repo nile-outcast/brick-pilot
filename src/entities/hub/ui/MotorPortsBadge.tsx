@@ -1,6 +1,8 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
+import { colors, spacing, typography } from '@/shared/theme'
+
 import { useHubStore } from '../model/hubStore'
 
 export function MotorPortsBadge() {
@@ -23,16 +25,14 @@ export function MotorPortsBadge() {
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
   },
   text: {
-    color: '#22c55e',
-    fontSize: 16,
-    fontWeight: '600',
+    ...typography.bodyStrong,
+    color: colors.success,
   },
   warning: {
-    color: '#f59e0b',
-    fontSize: 16,
-    fontWeight: '600',
+    ...typography.bodyStrong,
+    color: colors.warning,
   },
 })

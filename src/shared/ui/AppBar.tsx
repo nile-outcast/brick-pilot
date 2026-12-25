@@ -1,8 +1,10 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { IconButton } from '@/shared/ui/IconButton'
-import ArrowLeftIcon from '@/shared/ui/icons/ArrowLeft.svg'
+import { colors, spacing, typography } from '@/shared/theme'
+import { ArrowLeftIcon } from '@/shared/ui/icons'
+
+import { IconButton } from './IconButton'
 
 interface AppBarProps {
   title: string
@@ -34,14 +36,13 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingBottom: 8,
+    paddingHorizontal: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   title: {
+    ...typography.title,
     flex: 1,
-    color: '#e2e8f0',
-    fontSize: 18,
-    fontWeight: '600',
+    color: colors.text,
     textAlign: 'center',
   },
   spacer: {

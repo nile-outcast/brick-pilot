@@ -3,6 +3,8 @@ import { StyleSheet, Text, TextInput, View } from 'react-native'
 import type { Optional } from 'typescript-extended-types'
 import { isDefined, isNumber } from 'typescript-extended-types'
 
+import { colors, radii, spacing, typography } from '@/shared/theme'
+
 /**
  * Parse user input into a number clamped to the given range.
  * Returns undefined for empty or non-numeric text, so the caller can
@@ -87,7 +89,7 @@ export function NumberInput({
         onChangeText={handleChangeText}
         onBlur={handleBlur}
         keyboardType="number-pad"
-        selectionColor="#3b82f6"
+        selectionColor={colors.primary}
       />
 
       <Text style={styles.range}>
@@ -100,24 +102,22 @@ export function NumberInput({
 const styles = StyleSheet.create({
   container: {},
   label: {
-    marginBottom: 6,
-    color: '#cbd5e1',
-    fontSize: 14,
+    ...typography.label,
+    marginBottom: spacing.sm,
+    color: colors.textLabel,
   },
   input: {
     height: 40,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
-    borderRadius: 10,
-    backgroundColor: '#1e293b',
-    color: '#e2e8f0',
-    fontSize: 16,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    ...typography.body,
   },
   range: {
-    marginTop: 4,
-    color: '#64748b',
-    fontSize: 12,
+    ...typography.caption,
+    marginTop: spacing.xs,
+    color: colors.textSubtle,
   },
 })

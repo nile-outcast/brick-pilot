@@ -2,10 +2,10 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { MotorPortsBadge, useHubStore } from '@/entities/hub'
-import { ROUTES } from '@/shared/navigation/routes'
-import { useAppNavigation } from '@/shared/navigation/useAppNavigation'
-import { IconButton } from '@/shared/ui/IconButton'
-import SettingsIcon from '@/shared/ui/icons/Settings.svg'
+import { ROUTES, useAppNavigation } from '@/shared/navigation'
+import { spacing } from '@/shared/theme'
+import { IconButton } from '@/shared/ui'
+import { SettingsIcon } from '@/shared/ui/icons'
 
 import { useMotorStore } from '../model/motorStore'
 
@@ -31,9 +31,9 @@ export function MotorControlPanel() {
             <ControlModeSwitch />
             <IconButton
               icon={SettingsIcon}
+              variant="surface"
               accessibilityLabel="Настройки мотора"
               onPress={() => navigation.navigate(ROUTES.motorSettings)}
-              style={styles.iconButton}
             />
           </View>
         )}
@@ -58,17 +58,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    gap: 12,
-    paddingHorizontal: 16,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  iconButton: {
-    backgroundColor: '#1e293b',
-    borderWidth: 1,
-    borderColor: '#334155',
+    gap: spacing.md,
   },
 })

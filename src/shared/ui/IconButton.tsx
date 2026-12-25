@@ -4,8 +4,13 @@ import type { PressableProps, StyleProp, ViewStyle } from 'react-native'
 import { Pressable, StyleSheet } from 'react-native'
 import type { SvgProps } from 'react-native-svg'
 
+import { colors, radii, spacing } from '@/shared/theme'
+
+import { stateStyles } from './stateStyles'
+
 interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   icon: FC<SvgProps>
+  variant?: 'ghost' | 'surface' | 'danger'
   color?: string
   size?: number
   /**
@@ -17,7 +22,6 @@ interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 }
 
 const DEFAULT_ICON_SIZE = 24
-const DEFAULT_ICON_COLOR = '#e2e8f0'
 
 /**
  * Square pressable with a single SVG icon.
@@ -26,16 +30,25 @@ const DEFAULT_ICON_COLOR = '#e2e8f0'
  */
 export function IconButton({
   icon: Icon,
-  color = DEFAULT_ICON_COLOR,
+  variant = 'ghost',
+  color = colors.text,
   size = DEFAULT_ICON_SIZE,
   style,
+  disabled,
   ...rest
 }: IconButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       hitSlop={8}
-      style={({ pressed }) => [styles.base, pressed && styles.pressed, style]}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.base,
+        styles[variant],
+        pressed && stateStyles.pressed,
+        disabled && stateStyles.disabled,
+        style,
+      ]}
       {...rest}
     >
       <Icon width={size} height={size} color={color} />
@@ -47,10 +60,14 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
-    borderRadius: 10,
+    padding: spacing.sm,
+    borderRadius: radii.md,
   },
-  pressed: {
-    opacity: 0.6,
+  ghost: {},
+  surface: {
+    backgroundColor: colors.surface,
+  },
+  danger: {
+    backgroundColor: colors.dangerFill,
   },
 })
