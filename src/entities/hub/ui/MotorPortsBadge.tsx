@@ -27,12 +27,12 @@ const styles = StyleSheet.create({
   },
   text: {
     color: '#22c55e',
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 16,
+    fontWeight: '600',
   },
   warning: {
     color: '#f59e0b',
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 16,
+    fontWeight: '600',
   },
 })

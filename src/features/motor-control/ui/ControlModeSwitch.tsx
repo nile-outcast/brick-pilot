@@ -39,22 +39,24 @@ export function ControlModeSwitch() {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: '#0f172a',
-    borderRadius: 8,
-    padding: 2,
+    backgroundColor: '#1e293b',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#334155',
   },
   segment: {
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   activeSegment: {
     backgroundColor: '#3b82f6',
   },
   label: {
     color: '#94a3b8',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
+    lineHeight: 24,
   },
   activeLabel: {
     color: '#ffffff',

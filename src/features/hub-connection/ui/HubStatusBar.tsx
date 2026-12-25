@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     margin: 16,
     padding: 16,
     backgroundColor: '#1e293b',
-    borderRadius: 12,
+    borderRadius: 10,
   },
   statusRow: {
     flexDirection: 'row',
