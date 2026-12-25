@@ -4,6 +4,7 @@ import { resetHubStore, setHubStatus, useHubStore } from '@/entities/hub'
 import {
   DEFAULT_SETTINGS,
   resetSettings,
+  setSettingsDefaultPower,
   setSettingsHeartbeatInterval,
   setSettingsMaxPower,
   setSettingsMinPower,
@@ -314,8 +315,8 @@ describe('MotorService', () => {
 
     it('does not change slider power', () => {
       setHubStatus('ready')
-      service.setPower(40)
       service.start()
+      service.setPower(40)
       service.drive(60)
 
       expect(useMotorStore.getState().power).toBe(40)
@@ -501,6 +502,45 @@ describe('MotorService', () => {
 
       await jest.advanceTimersByTimeAsync(300)
       expect(transport.send).toHaveBeenLastCalledWith(40)
+    })
+
+    it('applies defaultPower on start', () => {
+      setSettingsDefaultPower(55)
+
+      service.start()
+
+      expect(useMotorStore.getState().power).toBe(55)
+    })
+
+    it('applies defaultPower changes while the motor is stopped', () => {
+      service.start()
+
+      setSettingsDefaultPower(45)
+
+      expect(useMotorStore.getState().power).toBe(45)
+    })
+
+    it('ignores defaultPower changes while the motor is running', () => {
+      setHubStatus('ready')
+      service.start()
+      service.startForward()
+
+      setSettingsDefaultPower(45)
+
+      expect(useMotorStore.getState().power).toBe(DEFAULT_SETTINGS.defaultPower)
+    })
+
+    it('clamps defaultPower to the configured limits', () => {
+      setSettingsMinPower(40)
+      setSettingsMaxPower(60)
+      service.start()
+
+      setSettingsDefaultPower(0)
+      expect(useMotorStore.getState().power).toBe(40)
+
+      setSettingsMaxPower(90)
+      setSettingsDefaultPower(100)
+      expect(useMotorStore.getState().power).toBe(90)
     })
   })
 

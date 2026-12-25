@@ -3,7 +3,6 @@ import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { useSettingsStore } from '@/entities/settings'
-import { POWER_STEP } from '@/shared/config/constants'
 
 import { motorActions } from '../model/motorActions'
 import { useMotorStore } from '../model/motorStore'
@@ -12,6 +11,7 @@ export function PowerSlider() {
   const power = useMotorStore(state => state.power)
   const minPower = useSettingsStore(state => state.minPower)
   const maxPower = useSettingsStore(state => state.maxPower)
+  const powerStep = useSettingsStore(state => state.powerStep)
 
   return (
     <View style={styles.container}>
@@ -20,7 +20,7 @@ export function PowerSlider() {
         style={styles.slider}
         minimumValue={minPower}
         maximumValue={maxPower}
-        step={POWER_STEP}
+        step={powerStep}
         value={power}
         onValueChange={motorActions.setPower}
         minimumTrackTintColor="#3b82f6"

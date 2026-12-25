@@ -14,6 +14,8 @@ export interface Settings {
   minPower: number
   /** Upper power limit for slider, buttons and joystick */
   maxPower: number
+  /** Power quantization step for slider and joystick */
+  powerStep: number
   /** Ramp step size (power increment per tick) */
   rampStep: number
   /** Reverse pause duration in milliseconds */

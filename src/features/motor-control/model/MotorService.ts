@@ -70,6 +70,9 @@ export class MotorService {
       reversePause: settings.reversePause,
     })
 
+    // Apply the configured default power as the initial slider value
+    this.setPower(settings.defaultPower)
+
     this.tickInterval = setInterval(() => this.onTick(), TICK_INTERVAL)
     this.heartbeatInterval = setInterval(
       () => this.onHeartbeat(),
@@ -103,6 +106,10 @@ export class MotorService {
         state.minPower !== prev.minPower
       ) {
         this.applyPowerLimits()
+      }
+
+      if (state.defaultPower !== prev.defaultPower) {
+        this.applyDefaultPower()
       }
     })
 
@@ -264,6 +271,18 @@ export class MotorService {
     if (clamped !== power) {
       this.setPower(clamped)
     }
+  }
+
+  /**
+   * Sync slider power with settings.defaultPower while the motor is idle.
+   * A running motor keeps its current command untouched.
+   */
+  private applyDefaultPower(): void {
+    if (this.controller.isRunning()) {
+      return
+    }
+
+    this.setPower(useSettingsStore.getState().defaultPower)
   }
 
   /**

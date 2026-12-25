@@ -2,7 +2,7 @@ import type { Nullable } from 'typescript-extended-types'
 import { create } from 'zustand'
 
 import type { BleScanFilter, BleWriteType } from '@/shared/ble/types'
-import { MAX_POWER, MIN_POWER } from '@/shared/config/constants'
+import { MAX_POWER } from '@/shared/config/constants'
 
 import { DEFAULT_SETTINGS } from './defaults'
 import type { Settings } from './types'
@@ -42,12 +42,13 @@ export const setSettingsDefaultPower = (defaultPower: number): void => {
 }
 
 /**
- * Set the minimum power. Clamped to MIN_POWER..maxPower.
+ * Set the minimum power. Clamped to 0..maxPower: some motor sets run below
+ * the default MIN_POWER, so 0 is allowed; the default stays at MIN_POWER.
  * defaultPower is raised when it falls below the new limit.
  */
 export const setSettingsMinPower = (minPower: number): void => {
   useSettingsStore.setState(prev => {
-    const next = clampNumber(minPower, MIN_POWER, prev.maxPower)
+    const next = clampNumber(minPower, 0, prev.maxPower)
 
     if (prev.minPower === next) {
       return prev
@@ -66,11 +67,7 @@ export const setSettingsMinPower = (minPower: number): void => {
  */
 export const setSettingsMaxPower = (maxPower: number): void => {
   useSettingsStore.setState(prev => {
-    const next = clampNumber(
-      maxPower,
-      Math.max(MIN_POWER, prev.minPower),
-      MAX_POWER,
-    )
+    const next = clampNumber(maxPower, prev.minPower, MAX_POWER)
 
     if (prev.maxPower === next) {
       return prev
@@ -80,6 +77,17 @@ export const setSettingsMaxPower = (maxPower: number): void => {
       maxPower: next,
       defaultPower: Math.min(prev.defaultPower, next),
     }
+  })
+}
+
+/**
+ * Set the power quantization step. Minimum is 1 so the value stays usable.
+ */
+export const setSettingsPowerStep = (powerStep: number): void => {
+  useSettingsStore.setState(prev => {
+    const next = clampNumber(powerStep, 1, MAX_POWER)
+
+    return prev.powerStep === next ? prev : { powerStep: next }
   })
 }
 

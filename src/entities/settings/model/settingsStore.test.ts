@@ -8,6 +8,7 @@ import {
   setSettingsMaxPower,
   setSettingsMinPower,
   setSettingsMotorPort,
+  setSettingsPowerStep,
   setSettingsRampStep,
   setSettingsReversePause,
   setSettingsScanFilter,
@@ -78,13 +79,18 @@ describe('settingsStore', () => {
       expect(useSettingsStore.getState().minPower).toBe(30)
     })
 
-    it('clamps minPower into MIN_POWER..maxPower', () => {
+    it('clamps minPower into 0..maxPower', () => {
       setSettingsMaxPower(60)
-      setSettingsMinPower(0)
-      expect(useSettingsStore.getState().minPower).toBe(MIN_POWER)
+      setSettingsMinPower(-10)
+      expect(useSettingsStore.getState().minPower).toBe(0)
 
       setSettingsMinPower(MAX_POWER + 50)
       expect(useSettingsStore.getState().minPower).toBe(60)
+    })
+
+    it('allows zero as minPower', () => {
+      setSettingsMinPower(0)
+      expect(useSettingsStore.getState().minPower).toBe(0)
     })
 
     it('raises defaultPower when minPower exceeds it', () => {
@@ -106,12 +112,20 @@ describe('settingsStore', () => {
   })
 
   describe('setSettingsMaxPower', () => {
-    it('clamps maxPower into MIN_POWER..MAX_POWER', () => {
+    it('clamps maxPower into minPower..MAX_POWER', () => {
       setSettingsMaxPower(0)
       expect(useSettingsStore.getState().maxPower).toBe(MIN_POWER)
 
       setSettingsMaxPower(MAX_POWER + 50)
       expect(useSettingsStore.getState().maxPower).toBe(MAX_POWER)
+    })
+
+    it('allows maxPower below MIN_POWER when minPower is lowered', () => {
+      setSettingsMinPower(0)
+      setSettingsMaxPower(10)
+
+      expect(useSettingsStore.getState().maxPower).toBe(10)
+      expect(useSettingsStore.getState().defaultPower).toBe(10)
     })
 
     it('lowers defaultPower when maxPower drops below it', () => {
@@ -129,6 +143,21 @@ describe('settingsStore', () => {
       setSettingsMaxPower(40)
       setSettingsMaxPower(100)
       expect(useSettingsStore.getState().defaultPower).toBe(40)
+    })
+  })
+
+  describe('setSettingsPowerStep', () => {
+    it('updates the power step', () => {
+      setSettingsPowerStep(10)
+      expect(useSettingsStore.getState().powerStep).toBe(10)
+    })
+
+    it('clamps the value into 1..MAX_POWER', () => {
+      setSettingsPowerStep(0)
+      expect(useSettingsStore.getState().powerStep).toBe(1)
+
+      setSettingsPowerStep(MAX_POWER + 50)
+      expect(useSettingsStore.getState().powerStep).toBe(MAX_POWER)
     })
   })
 

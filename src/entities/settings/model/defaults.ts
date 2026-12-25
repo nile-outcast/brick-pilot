@@ -1,4 +1,4 @@
-import { MAX_POWER, MIN_POWER } from '@/shared/config/constants'
+import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config/constants'
 
 import type { Settings } from './types'
 
@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultPower: 80,
   minPower: MIN_POWER,
   maxPower: MAX_POWER,
+  powerStep: POWER_STEP,
   rampStep: 25,
   reversePause: 250,
   heartbeatInterval: 250,

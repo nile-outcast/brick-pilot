@@ -31,6 +31,7 @@ export interface MotorState {
  * Written by MotorService (outside React), read via useMotorStore selectors.
  */
 export const useMotorStore = create<MotorState>(() => ({
+  // Placeholder until MotorService.start() applies settings.defaultPower
   power: DEFAULT_SETTINGS.defaultPower,
   direction: 'stopped',
   controlMode: 'buttons',

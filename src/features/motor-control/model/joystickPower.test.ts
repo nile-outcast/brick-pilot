@@ -74,6 +74,17 @@ describe('getJoystickPower', () => {
     })
   })
 
+  it('rounds power to the configured powerStep', () => {
+    const samples = [0.2, 0.35, 0.5, 0.63, 0.77, 0.91]
+
+    samples.forEach(offset => {
+      expect(getJoystickPower(offset, MIN_POWER, MAX_POWER, 10) % 10).toBe(0)
+      expect(
+        Math.abs(getJoystickPower(-offset, MIN_POWER, MAX_POWER, 10)) % 10,
+      ).toBe(0)
+    })
+  })
+
   it('clamps offsets beyond the range', () => {
     expect(getJoystickPower(2)).toBe(MAX_POWER)
     expect(getJoystickPower(-2)).toBe(-MAX_POWER)

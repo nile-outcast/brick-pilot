@@ -19,6 +19,7 @@ export function DriveJoystick() {
   const lastPowerRef = useRef(0)
   const maxPower = useSettingsStore(state => state.maxPower)
   const minPower = useSettingsStore(state => state.minPower)
+  const powerStep = useSettingsStore(state => state.powerStep)
 
   const [trackWidth, setTrackWidth] = useState(0)
   const [signedPower, setSignedPower] = useState(0)
@@ -42,7 +43,7 @@ export function DriveJoystick() {
       position.stopAnimation()
       position.setValue(offset)
 
-      const power = getJoystickPower(offset, minPower, maxPower)
+      const power = getJoystickPower(offset, minPower, maxPower, powerStep)
 
       if (power !== lastPowerRef.current) {
         lastPowerRef.current = power
@@ -50,7 +51,7 @@ export function DriveJoystick() {
         motorActions.drive(power)
       }
     },
-    [position, minPower, maxPower],
+    [position, minPower, maxPower, powerStep],
   )
 
   const release = useCallback(() => {

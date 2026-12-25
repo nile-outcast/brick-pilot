@@ -6,6 +6,7 @@ export {
   setSettingsMaxPower,
   setSettingsMinPower,
   setSettingsMotorPort,
+  setSettingsPowerStep,
   setSettingsRampStep,
   setSettingsReversePause,
   setSettingsScanFilter,
