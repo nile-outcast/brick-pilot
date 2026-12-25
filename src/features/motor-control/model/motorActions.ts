@@ -2,7 +2,7 @@ import type { Nullable } from 'typescript-extended-types'
 import { isNullish } from 'typescript-extended-types'
 
 import { useSettingsStore } from '@/entities/settings'
-import { getWedoClient } from '@/shared/ble/WedoBleClient'
+import { getWedoClient } from '@/shared/ble'
 
 import type { MotorTransport } from './MotorService'
 import { MotorService } from './MotorService'

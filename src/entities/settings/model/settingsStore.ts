@@ -1,8 +1,8 @@
 import type { Nullable } from 'typescript-extended-types'
 import { create } from 'zustand'
 
-import type { BleScanFilter, BleWriteType } from '@/shared/ble/types'
-import { MAX_POWER } from '@/shared/config/constants'
+import type { BleScanFilter, BleWriteType } from '@/shared/ble'
+import { MAX_POWER } from '@/shared/config'
 
 import { DEFAULT_SETTINGS } from './defaults'
 import type { Settings } from './types'

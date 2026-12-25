@@ -2,9 +2,8 @@ import React from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { MotorSettingsPanel } from '@/features/motor-control'
-import { useAppNavigation } from '@/shared/navigation/useAppNavigation'
-import { AppBar } from '@/shared/ui/AppBar'
-import { Screen } from '@/shared/ui/Screen'
+import { useAppNavigation } from '@/shared/navigation'
+import { AppBar, Screen } from '@/shared/ui'
 
 const TITLE = 'Настройки мотора'
 

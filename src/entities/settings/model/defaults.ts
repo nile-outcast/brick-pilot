@@ -1,4 +1,4 @@
-import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config/constants'
+import { MAX_POWER, MIN_POWER, POWER_STEP } from '@/shared/config'
 
 import type { Settings } from './types'
 

@@ -1,4 +1,4 @@
-import { MAX_POWER, MIN_POWER } from '@/shared/config/constants'
+import { MAX_POWER, MIN_POWER } from '@/shared/config'
 
 import { DEFAULT_SETTINGS } from './defaults'
 import {

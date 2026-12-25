@@ -9,9 +9,8 @@ import {
   useHubStore,
 } from '@/entities/hub'
 import { useSettingsStore } from '@/entities/settings'
-import { getWedoClient } from '@/shared/ble/WedoBleClient'
-import { ensureBlePermissions } from '@/shared/ble/permissions'
-import type { BleState } from '@/shared/ble/types'
+import type { BleState } from '@/shared/ble'
+import { ensureBlePermissions, getWedoClient } from '@/shared/ble'
 
 let unsubscribeBle: Nullable<() => void> = null
 

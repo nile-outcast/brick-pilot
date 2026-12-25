@@ -4,9 +4,8 @@ import { BleManager, ConnectionPriority, State } from 'react-native-ble-plx'
 import type { Nullable } from 'typescript-extended-types'
 import { isDefined, isNullish } from 'typescript-extended-types'
 
-import { SCAN_TIMEOUT } from '@/shared/config/constants'
-import type { PortEvent } from '@/shared/lpf2/portType'
-import { parsePortTypeEvent } from '@/shared/lpf2/portType'
+import { SCAN_TIMEOUT } from '@/shared/config'
+import type { PortEvent } from '@/shared/lpf2'
 import {
   BATTERY_SERVICE,
   buildMotorCommand,
@@ -18,9 +17,10 @@ import {
   fromBase64,
   isLikelyHubName,
   parseBatteryLevel,
+  parsePortTypeEvent,
   toBase64,
   WEDO_SERVICE,
-} from '@/shared/lpf2/protocol'
+} from '@/shared/lpf2'
 
 import type {
   BleDevice,

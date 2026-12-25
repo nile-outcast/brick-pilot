@@ -1,6 +1,6 @@
 import type { Nullable } from 'typescript-extended-types'
 
-import type { BleScanFilter, BleWriteType } from '@/shared/ble/types'
+import type { BleScanFilter, BleWriteType } from '@/shared/ble'
 
 /**
  * User-adjustable app settings.

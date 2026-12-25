@@ -71,14 +71,18 @@ enum MotorType { Motor, Tilt }
   Внутри сущности — `model/` и `ui/` (отображение состояния сущности без действий),
   публичный вход через `index.ts`. Barrel-файлов нет.
 - `src/shared/` — переиспользуемое без знания о домене: `ble/` (транспорт `WedoBleClient`,
-  транспортные типы, права), `lpf2/` (протокол и парсинг портов), `ui/` (базовые компоненты
-  и `ui/icons/` с SVG), `navigation/` (`ROUTES`, `RootStackParamList`, `useAppNavigation`),
+  транспортные типы, права), `lpf2/` (протокол и парсинг портов), `theme/` (токены
+  дизайн-системы), `ui/` (базовые компоненты, `stateStyles.ts` и `ui/icons/` с SVG),
+  `navigation/` (`ROUTES`, `RootStackParamList`, `useAppNavigation`),
   `config/` (технические константы: тик, лимиты мощности, таймаут сканирования).
-  Barrel-файлов в `shared` нет: импортируй конкретный модуль (`@/shared/ble/types`).
+  У каждой папки `shared` есть `index.ts`: импортируй через него (`@/shared/ble`,
+  `@/shared/theme`, `@/shared/ui`), иконки — через `@/shared/ui/icons`; глубокие
+  импорты (`@/shared/ble/types`) запрещены. Внутри одной папки `shared` допустимы
+  относительные импорты (`./stateStyles`), чтобы не было цикла через `index.ts`.
 
 ИМПОРТЫ:
 - Между слоями и между слайсами — только алиас `@/` (например `@/features/motor-control`,
-  `@/entities/settings`, `@/shared/ble/types`). Относительные пути вида `../../features/...` запрещены.
+  `@/entities/settings`, `@/shared/ble`). Относительные пути вида `../../features/...` запрещены.
 - Внутри одного слайса (один каталог `src/features/<name>`, `src/entities/<name>` или
   `src/screens/<Name>`) — относительные пути, в том числе вверх по каталогу (`../`):
   например, из `ui/` в `model/` того же слайса. Выход за пределы слайса
@@ -87,7 +91,7 @@ enum MotorType { Motor, Tilt }
   Обратные импорты и cross-imports внутри слоя (`features` → другая `features`,
   `entities` → другая `entities`) запрещены: связку собирает экран или фича.
   Границы проверяет ESLint (`import-x/no-restricted-paths` в `eslint.config.js`).
-- Навигацию и `RootStackParamList` бери из `@/shared/navigation/*`, переходы — через
+- Навигацию и `RootStackParamList` бери из `@/shared/navigation`, переходы — через
   `useAppNavigation()`; маршруты называй через `ROUTES`, не строковыми литералами.
 - Импорт из фичи или сущности — только через её публичный `index.ts`.
 - Смешанный импорт (`import { x, type T }`) разводи на `import` и `import type`.
@@ -130,6 +134,25 @@ enum MotorType { Motor, Tilt }
 - Колбэки из `*Actions` — стабильные методы синглтонов, их можно передавать напрямую.
   Не заводи `useRef`/`useCallback` для пропсов-колбэков «на случай, если родитель передаст
   новую функцию», если функция берётся из `*Actions` или объявлена рядом.
+
+ТЕМА И СТИЛИ:
+- Токены дизайн-системы живут в `src/shared/theme/`: `palette.ts` (единственное место с hex),
+  `colors.ts` (семантические цвета), `spacing.ts`, `radii.ts`, `opacity.ts`, `typography.ts`.
+  Импортируй через `@/shared/theme` (`colors`, `spacing`, `radii`, `opacity`, `typography`,
+  `fontSizes`, `fontWeights`); `palette` наружу не реэкспортируется. Токенов размеров
+  (`sizes`) нет: геометрия конкретных компонентов остаётся в их StyleSheet.
+- Hex-цвета вне `palette.ts` запрещены: компоненты берут цвета только из `colors`.
+- Состояния интерактивных элементов — через `stateStyles` из `@/shared/ui`:
+  `pressed` — `opacity.pressed` (0.7), `disabled` — `opacity.disabled` (0.4). Одно состояние —
+  один визуальный канал: нажатие не меняет цвет; собственный `active`-стиль не должен менять
+  `opacity`, иначе перебьёт `pressed` (в `DriveButtons` `active` нет вовсе).
+- `Button` — `variant: 'primary' | 'secondary' | 'success' | 'danger'`, `size: 'md' | 'lg'`;
+  `IconButton` — `variant: 'ghost' | 'surface' | 'danger'`, `color` по умолчанию `colors.text`.
+  Hold-кнопки (`DriveButtons`) — на `Button` с `onPressIn`/`onPressOut` и `size="lg"`.
+- SVG-иконки: только `xmlns`, `viewBox` и геометрия с `fill="currentColor"`, цвет — проп `color`
+  компонента (`IconButton`); имена файлов в PascalCase (`Settings.svg`, `ArrowLeft.svg`,
+  `Close.svg`). Импорт — через `@/shared/ui/icons` (именованные `ArrowLeftIcon`, `CloseIcon`,
+  `SettingsIcon`); в `@/shared/ui` иконки не реэкспортируются.
 
 КОМАНДЫ:
 - `npm start` — Metro

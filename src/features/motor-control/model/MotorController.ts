@@ -1,7 +1,7 @@
 import type { Nullable } from 'typescript-extended-types'
 
 import { DEFAULT_SETTINGS } from '@/entities/settings'
-import { TICK_INTERVAL } from '@/shared/config/constants'
+import { TICK_INTERVAL } from '@/shared/config'
 
 /**
  * Motor control direction.

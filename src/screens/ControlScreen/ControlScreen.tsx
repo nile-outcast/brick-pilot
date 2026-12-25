@@ -4,8 +4,8 @@ import { StyleSheet, View } from 'react-native'
 import { useHubStore } from '@/entities/hub'
 import { HubSearchPanel, HubStatusBar } from '@/features/hub-connection'
 import { MotorControlPanel, motorActions } from '@/features/motor-control'
-import { useAppNavigation } from '@/shared/navigation/useAppNavigation'
-import { Screen } from '@/shared/ui/Screen'
+import { useAppNavigation } from '@/shared/navigation'
+import { Screen } from '@/shared/ui'
 
 export function ControlScreen() {
   const status = useHubStore(state => state.status)

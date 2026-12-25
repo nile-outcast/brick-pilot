@@ -11,7 +11,7 @@ import {
   setSettingsRampStep,
   setSettingsReversePause,
 } from '@/entities/settings'
-import { MIN_POWER } from '@/shared/config/constants'
+import { MIN_POWER } from '@/shared/config'
 
 import { MotorService } from './MotorService'
 import { useMotorStore } from './motorStore'

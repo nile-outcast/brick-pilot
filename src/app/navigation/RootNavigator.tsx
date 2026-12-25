@@ -6,8 +6,9 @@ import { hubActions } from '@/features/hub-connection'
 import { motorActions } from '@/features/motor-control'
 import { ControlScreen } from '@/screens/ControlScreen'
 import { MotorSettingsScreen } from '@/screens/MotorSettingsScreen'
-import { ROUTES } from '@/shared/navigation/routes'
-import type { RootStackParamList } from '@/shared/navigation/routes'
+import type { RootStackParamList } from '@/shared/navigation'
+import { ROUTES } from '@/shared/navigation'
+import { colors } from '@/shared/theme'
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
 
@@ -28,7 +29,7 @@ export function RootNavigator() {
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#12141c' },
+          contentStyle: { backgroundColor: colors.background },
         }}
       >
         <Stack.Screen name={ROUTES.control} component={ControlScreen} />

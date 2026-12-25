@@ -77,15 +77,21 @@ src/
     lpf2/                   protocol.ts (UUID, команды), portType.ts (парсер портов)
     config/constants.ts     технические константы (тик, лимиты, таймаут сканирования)
     navigation/             ROUTES, RootStackParamList, useAppNavigation
+    theme/                  токены дизайн-системы (palette, colors, spacing, radii,
+                            opacity, typography)
     ui/                     Screen, Button, BatteryIndicator, AppBar, IconButton,
-                            NumberInput
-    ui/icons/               SVG-иконки (Settings.svg, ArrowLeft.svg) и их типизация
+                            NumberInput, stateStyles
+    ui/icons/               SVG-иконки (Settings.svg, ArrowLeft.svg, Close.svg) и их типизация
 ```
+
+В каждой папке `shared` свой `index.ts` (у иконок — отдельный `ui/icons/index.ts`):
+импорт идёт через `@/shared/theme`, `@/shared/ui`, `@/shared/ui/icons` и т. д.,
+глубокие пути (`@/shared/ble/types`) не используются.
 
 Правила слоёв: `app → screens → features → entities → shared`, обратные и cross-imports
 запрещены. Между слоями — только алиас `@/`; внутри слайса — относительные пути, в том
-числе вверх по каталогу (`../`) в пределах слайса. Импорт из фичи или сущности — только
-через её `index.ts`. Компоненты слайса (`features/*/ui`, `entities/*/ui`) читают сторы
+числе вверх по каталогу (`../`) в пределах слайса. Импорт из фичи, сущности или папки
+`shared` — только через её `index.ts`. Компоненты слайса (`features/*/ui`, `entities/*/ui`) читают сторы
 селекторами и вызывают `*Actions` напрямую: данные и действия не пробрасываются через
 родителя пропсами. Экран только раскладывает готовые компоненты фич — своих компонентов
 в `screens/` нет. Навигацией и жизненным циклом BLE владеет слой `app`. Границы слоёв
@@ -130,7 +136,7 @@ UI (компоненты фич и сущностей)
 читают их селекторами. Состояние не дублируется в `useState`.
 
 Экран собирает три части по статусу хаба: `HubStatusBar` (вверху, всегда) показывает
-статус подключения и кнопку «Отключиться» при `ready`; при `ready` ниже рендерится
+статус подключения и кнопку отключения (`IconButton` с `Close.svg`) при `ready`; при `ready` ниже рендерится
 `MotorControlPanel` (строка `MotorPortsBadge`, переключатель «Кнопки | Джойстик» и при
 найденных моторах шестерёнка перехода в настройки мотора; ниже — элементы выбранного
 режима: `PowerSlider` и `DriveButtons` либо `DriveJoystick`), иначе — `HubSearchPanel`
@@ -141,8 +147,40 @@ UI (компоненты фич и сущностей)
 Владение компонентами: `HubStatusBar` и `HubSearchPanel` живут в
 `features/hub-connection/ui`, панель управления, её части и `MotorSettingsPanel` — в
 `features/motor-control/ui`, `MotorPortsBadge` — в `entities/hub/ui` (только отображение
-состояния сущности), `BatteryIndicator`, `AppBar`, `IconButton` и `NumberInput` — в
-`shared/ui` (о домене не знают).
+состояния сущности), `BatteryIndicator`, `AppBar`, `Button`, `IconButton`, `NumberInput`,
+`Screen` и `stateStyles` — в `shared/ui` (о домене не знают).
+
+## Тема и дизайн-система
+
+Токены — в `src/shared/theme/` (импорт через `@/shared/theme`; `palette` наружу не
+реэкспортируется):
+
+- `palette.ts` — единственное место с hex-значениями (слате-палитра и акценты);
+- `colors.ts` — семантические цвета (`background`, `surface`, `surfaceMuted`, `border`,
+  `text*`, `primary`, `success`, `warning`, `danger`, `dangerFill`);
+- `spacing.ts` — отступы (`xs` 4 … `xxxl` 32);
+- `radii.ts` — радиусы (`xs` 4, `sm` 8, `md` 10, `lg` 12, `full` 9999);
+- `opacity.ts` — `pressed` 0.7, `active` 0.8, `disabled` 0.4;
+- `typography.ts` — `fontSizes`, `fontWeights` и готовые стили (`caption`, `bodyStrong`,
+  `title`, `buttonLarge` и т. д.).
+
+Токенов размеров (`sizes`) намеренно нет: это константы конкретных компонентов
+(размер бегунка, высота поля ввода и т. п.), а не общая шкала.
+
+Состояния интерактивных элементов задаются через `src/shared/ui/stateStyles.ts`
+(`pressed` — `opacity.pressed`, `disabled` — `opacity.disabled`). Одно состояние —
+один визуальный канал: нажатие лишь уменьшает прозрачность, цвет не меняется; если
+компоненту нужен `active`, он не должен менять `opacity`, иначе перебьёт `pressed`.
+В `DriveButtons` `active`-стиля нет: направление задаётся на `onPressIn` и
+останавливается на `onPressOut`, так что нажатие показывает только `stateStyles.pressed`.
+
+`Button` (`shared/ui`) принимает `variant` (`primary`, `secondary`, `success`, `danger`)
+и `size` (`md` — `radii.md` + `bodyStrong`; `lg` — `paddingVertical: spacing.xl`,
+`radii.lg`, `buttonLarge`); `DriveButtons` — hold-кнопки на `Button`
+(`onPressIn`/`onPressOut`, `size="lg"`). `IconButton` принимает `variant`
+(`ghost` — без фона, `surface` — `colors.surface` + рамка `colors.border`, `danger` —
+`colors.dangerFill`) и `color` (по умолчанию `colors.text`). Кнопка отключения хаба в
+`HubStatusBar` — `IconButton` с `Close.svg`, `variant="danger"`.
 
 ## Навигация и жизненный цикл
 
@@ -155,13 +193,14 @@ UI (компоненты фич и сущностей)
   в настройки мотор останавливается, а не продолжает движение.
 - `MotorSettingsScreen` — тонкий экран: `Screen` → `AppBar` (кнопка назад с
   `ArrowLeft.svg`, `navigation.goBack()`) → `ScrollView` с `MotorSettingsPanel`.
-- Маршруты типизированы в `src/shared/navigation/routes.ts` (`RootStackParamList`),
+- Маршруты типизированы в `src/shared/navigation` (`RootStackParamList`),
   доступ к навигации — через `useAppNavigation()`. Экраны параметров не принимают.
 - SVG-иконки импортируются как React-компоненты (`react-native-svg-transformer`):
   `metro.config.js` отдаёт `svg` в `sourceExts`, `babel.config.js` добавляет расширение
   для алиаса `@/`, `src/shared/ui/icons/svg.d.ts` типизирует импорт, Jest подменяет
   SVG моком `__mocks__/svgMock.tsx`. Иконки красятся `currentColor`, поэтому цвет
-  задаётся пропсом `color` компонента.
+  задаётся пропсом `color` компонента. В коде иконки берутся из `@/shared/ui/icons`
+  (`ArrowLeftIcon`, `CloseIcon`, `SettingsIcon`), в `@/shared/ui` они не реэкспортируются.
 
 ## Состояние
 

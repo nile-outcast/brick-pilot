@@ -3,7 +3,7 @@ import {
   MAX_POWER,
   MIN_POWER,
   POWER_STEP,
-} from '@/shared/config/constants'
+} from '@/shared/config'
 
 const DEAD_ZONE_RATIO = JOYSTICK_DEAD_ZONE / MAX_POWER
 

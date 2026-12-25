@@ -5,7 +5,7 @@ import { isDefined } from 'typescript-extended-types'
 
 import { useHubStore } from '@/entities/hub'
 import { useSettingsStore } from '@/entities/settings'
-import { TICK_INTERVAL } from '@/shared/config/constants'
+import { TICK_INTERVAL } from '@/shared/config'
 
 import type { MotorDirection } from './MotorController'
 import { MotorController } from './MotorController'
