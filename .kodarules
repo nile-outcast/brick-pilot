@@ -1,6 +1,7 @@
 Проект BrickPilot: мобильное приложение на React Native (bare CLI) + TypeScript.
 Радиоуправление конструктора Robo Master STEAM (LEGO WeDo 2.0, LPF2) по BLE.
-Стек: React 19, React Native 0.89, Zustand 5, react-native-ble-plx 3, TypeScript 6.
+Стек: React 19, React Native 0.89, Zustand 5, react-native-ble-plx 3, React Navigation 7
+(`native-stack`), `react-native-svg` + `react-native-svg-transformer`, TypeScript 6.
 Целевая платформа — только Android; код для iOS не поддерживаем и не проверяем.
 
 Эти требования важнее стиля соседнего кода: если в редактируемом файле написано иначе, пиши по правилам, а не по образцу файла.
@@ -54,8 +55,11 @@ enum MotorType { Motor, Tilt }
   не выдумывай и не меняй без проверки.
 
 СТРУКТУРА (слои сверху вниз):
-- `App.tsx` — вход приложения, провайдеры и корневой экран.
+- `App.tsx` — вход приложения, провайдеры (`SafeAreaProvider`, `StatusBar`).
+- `src/app/` — сборка приложения: `navigation/RootNavigator` держит стек экранов
+  (`NavigationContainer` + `native-stack`) и жизненный цикл BLE/мотора.
 - `src/screens/` — экраны: `ControlScreen/` собирает раскладку из компонентов фич,
+  `MotorSettingsScreen/` — тонкий экран настроек мотора (`Screen`, `AppBar`, `ScrollView`),
   публичный вход через `index.ts`. Своих компонентов у экрана нет: компонент живёт
   в слайсе-владельце (`features/<name>/ui` или `entities/<name>/ui`).
 - `src/features/` — фичи со своим состоянием: `hub-connection/` (подключение к хабу),
@@ -67,7 +71,8 @@ enum MotorType { Motor, Tilt }
   Внутри сущности — `model/` и `ui/` (отображение состояния сущности без действий),
   публичный вход через `index.ts`. Barrel-файлов нет.
 - `src/shared/` — переиспользуемое без знания о домене: `ble/` (транспорт `WedoBleClient`,
-  транспортные типы, права), `lpf2/` (протокол и парсинг портов), `ui/` (базовые компоненты),
+  транспортные типы, права), `lpf2/` (протокол и парсинг портов), `ui/` (базовые компоненты
+  и `ui/icons/` с SVG), `navigation/` (`ROUTES`, `RootStackParamList`, `useAppNavigation`),
   `config/` (технические константы: тик, лимиты мощности, таймаут сканирования).
   Barrel-файлов в `shared` нет: импортируй конкретный модуль (`@/shared/ble/types`).
 
@@ -78,10 +83,12 @@ enum MotorType { Motor, Tilt }
   `src/screens/<Name>`) — относительные пути, в том числе вверх по каталогу (`../`):
   например, из `ui/` в `model/` того же слайса. Выход за пределы слайса
   (`../../...`) запрещён — только `@/`.
-- Слои импортируют только вниз: `screens → features → entities → shared`.
+- Слои импортируют только вниз: `app → screens → features → entities → shared`.
   Обратные импорты и cross-imports внутри слоя (`features` → другая `features`,
   `entities` → другая `entities`) запрещены: связку собирает экран или фича.
   Границы проверяет ESLint (`import-x/no-restricted-paths` в `eslint.config.js`).
+- Навигацию и `RootStackParamList` бери из `@/shared/navigation/*`, переходы — через
+  `useAppNavigation()`; маршруты называй через `ROUTES`, не строковыми литералами.
 - Импорт из фичи или сущности — только через её публичный `index.ts`.
 - Смешанный импорт (`import { x, type T }`) разводи на `import` и `import type`.
 - Порядок импортов (`import-x/order`): builtin → external → internal (`@/`) → parent (`../`) →
@@ -97,6 +104,14 @@ enum MotorType { Motor, Tilt }
   `BleState` и события через `subscribe()`. Связку с доменом делают `hubActions`.
 - Настройки берутся из `settingsStore` в момент отправки/тика; не кэшируй их в модульных
   константах. Дефолты — `DEFAULT_SETTINGS`, они совпадают с прежним поведением.
+- В UI редактируются только `minPower`, `maxPower`, `defaultPower` и `rampStep`
+  (`MotorSettingsPanel`). `motorPort` определяется автоматически по Port Type и только
+  показывается в шапке; `reversePause` и `heartbeatInterval` в UI не выносим.
+  `minPower` может быть 0 — дефолт `MIN_POWER` подобран под конкретный мотор.
+- Жизненный цикл BLE/мотора живёт в `RootNavigator`: `hubActions.initialize()` и
+  `motorActions.start()` один раз при монтировании, `motorActions.dispose()` при
+  размонтировании. Экраны соединение не инициализируют; `ControlScreen` по событию
+  `blur` вызывает `motorActions.stop()`.
 - Логику моторов держи в чистом `MotorController` (без таймеров и BLE), чтобы её можно было тестировать.
 
 ПРОПСЫ И КОМПОНЕНТЫ:

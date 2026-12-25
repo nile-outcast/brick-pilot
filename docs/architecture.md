@@ -13,15 +13,19 @@ WeDo 2.0, протокол LPF2). Приложение подключается 
 «Вперёд»/«Назад» с регулируемой мощностью либо с джойстика, где направление и
 мощность задаются одним движением.
 
-Один экран, без навигации и без экрана настроек: это осознанно отложенный объём.
-Слои (`screens → features → entities → shared`) и `settingsStore` уже готовы к их
-появлению, а дефолты настроек повторяют прежнее захардкоженное поведение.
+Экранов два: управление (`Control`) и настройки мотора (`MotorSettings`). Настройки
+мотора открываются шестерёнкой в панели управления и доступны только при найденном
+моторе; общий экран настроек хаба пока не сделан. Слои `app → screens → features →
+entities → shared` и `settingsStore` готовы к появлению новых экранов (например,
+настроек датчиков).
 
 ## Стек
 
 | Слой      | Технология                                                      |
 | --------- | --------------------------------------------------------------- |
 | UI        | React 19, React Native 0.89 (bare CLI)                          |
+| Навигация | React Navigation 7 (`native-stack`), `react-native-screens`     |
+| Иконки    | `react-native-svg` + `react-native-svg-transformer`             |
 | Состояние | Zustand 5                                                       |
 | BLE       | react-native-ble-plx 3                                          |
 | Типы      | TypeScript 6, `erasableSyntaxOnly`, `typescript-extended-types` |
@@ -31,11 +35,16 @@ WeDo 2.0, протокол LPF2). Приложение подключается 
 ## Структура
 
 ```
-App.tsx                     вход, провайдеры, корневой экран
+App.tsx                     вход, провайдеры (SafeArea, StatusBar)
 src/
+  app/
+    navigation/RootNavigator.tsx  стек экранов + жизненный цикл BLE/мотора
   screens/
     ControlScreen/
       ControlScreen.tsx     сборка экрана: статус хаба + поиск или управление мотором
+      index.ts              публичный вход
+    MotorSettingsScreen/
+      MotorSettingsScreen.tsx  AppBar, прокрутка и MotorSettingsPanel
       index.ts              публичный вход
   features/
     hub-connection/
@@ -50,7 +59,7 @@ src/
         motorActions.ts     синглтон сервиса + действия для UI
         joystickPower.ts    offset джойстика → знаковая мощность
       ui/                   MotorControlPanel, PowerSlider, DriveButtons,
-                            ControlModeSwitch, DriveJoystick
+                            ControlModeSwitch, DriveJoystick, MotorSettingsPanel
       index.ts              публичный вход
   entities/
     hub/
@@ -67,17 +76,20 @@ src/
     ble/                    WedoBleClient, permissions, transport types
     lpf2/                   protocol.ts (UUID, команды), portType.ts (парсер портов)
     config/constants.ts     технические константы (тик, лимиты, таймаут сканирования)
-    ui/                     Screen, Button, BatteryIndicator
+    navigation/             ROUTES, RootStackParamList, useAppNavigation
+    ui/                     Screen, Button, BatteryIndicator, AppBar, IconButton,
+                            NumberInput
+    ui/icons/               SVG-иконки (Settings.svg, ArrowLeft.svg) и их типизация
 ```
 
-Правила слоёв: `screens → features → entities → shared`, обратные и cross-imports
+Правила слоёв: `app → screens → features → entities → shared`, обратные и cross-imports
 запрещены. Между слоями — только алиас `@/`; внутри слайса — относительные пути, в том
 числе вверх по каталогу (`../`) в пределах слайса. Импорт из фичи или сущности — только
 через её `index.ts`. Компоненты слайса (`features/*/ui`, `entities/*/ui`) читают сторы
 селекторами и вызывают `*Actions` напрямую: данные и действия не пробрасываются через
 родителя пропсами. Экран только раскладывает готовые компоненты фич — своих компонентов
-в `screens/` нет. Границы слоёв проверяет ESLint (`import-x/no-restricted-paths`).
-Подробнее — в `.kodarules`.
+в `screens/` нет. Навигацией и жизненным циклом BLE владеет слой `app`. Границы слоёв
+проверяет ESLint (`import-x/no-restricted-paths`). Подробнее — в `.kodarules`.
 
 ## Поток данных
 
@@ -119,18 +131,37 @@ UI (компоненты фич и сущностей)
 
 Экран собирает три части по статусу хаба: `HubStatusBar` (вверху, всегда) показывает
 статус подключения и кнопку «Отключиться» при `ready`; при `ready` ниже рендерится
-`MotorControlPanel` (строка `MotorPortsBadge` с переключателем «Кнопки | Джойстик»,
-а при найденных моторах — элементы выбранного режима: `PowerSlider` и `DriveButtons`
-либо `DriveJoystick`), иначе — `HubSearchPanel` с кнопкой «Найти хаб», списком
-найденных хабов и кнопкой «Остановить поиск». Смена режима останавливает мотор.
-`ControlScreen` передаёт компонентам только признак `ready` через ветвление: сами
-компоненты читают сторы и вызывают действия фич, пропсов у них нет.
+`MotorControlPanel` (строка `MotorPortsBadge`, переключатель «Кнопки | Джойстик» и при
+найденных моторах шестерёнка перехода в настройки мотора; ниже — элементы выбранного
+режима: `PowerSlider` и `DriveButtons` либо `DriveJoystick`), иначе — `HubSearchPanel`
+с кнопкой «Найти хаб», списком найденных хабов и кнопкой «Остановить поиск». Смена
+режима останавливает мотор. `ControlScreen` передаёт компонентам только признак `ready`
+через ветвление: сами компоненты читают сторы и вызывают действия фич, пропсов у них нет.
 
 Владение компонентами: `HubStatusBar` и `HubSearchPanel` живут в
-`features/hub-connection/ui`, панель управления и её части — в
+`features/hub-connection/ui`, панель управления, её части и `MotorSettingsPanel` — в
 `features/motor-control/ui`, `MotorPortsBadge` — в `entities/hub/ui` (только отображение
-состояния сущности), `BatteryIndicator` — в `shared/ui` (принимает `level` пропсом,
-о домене не знает).
+состояния сущности), `BatteryIndicator`, `AppBar`, `IconButton` и `NumberInput` — в
+`shared/ui` (о домене не знают).
+
+## Навигация и жизненный цикл
+
+- `RootNavigator` (`src/app/navigation`) держит `NavigationContainer` и
+  `createNativeStackNavigator` с маршрутами `ROUTES.control` и `ROUTES.motorSettings`
+  (`headerShown: false`, свой `AppBar`) и владеет жизненным циклом BLE: в эффекте
+  вызывает `hubActions.initialize()` и `motorActions.start()`, при размонтировании —
+  `motorActions.dispose()`. Поэтому соединение переживает переход между экранами.
+- `ControlScreen` по событию навигации `blur` вызывает `motorActions.stop()`: при уходе
+  в настройки мотор останавливается, а не продолжает движение.
+- `MotorSettingsScreen` — тонкий экран: `Screen` → `AppBar` (кнопка назад с
+  `ArrowLeft.svg`, `navigation.goBack()`) → `ScrollView` с `MotorSettingsPanel`.
+- Маршруты типизированы в `src/shared/navigation/routes.ts` (`RootStackParamList`),
+  доступ к навигации — через `useAppNavigation()`. Экраны параметров не принимают.
+- SVG-иконки импортируются как React-компоненты (`react-native-svg-transformer`):
+  `metro.config.js` отдаёт `svg` в `sourceExts`, `babel.config.js` добавляет расширение
+  для алиаса `@/`, `src/shared/ui/icons/svg.d.ts` типизирует импорт, Jest подменяет
+  SVG моком `__mocks__/svgMock.tsx`. Иконки красятся `currentColor`, поэтому цвет
+  задаётся пропсом `color` компонента.
 
 ## Состояние
 
@@ -150,20 +181,45 @@ UI (компоненты фич и сущностей)
 
 | Поле                | Тип             | По умолчанию     | Смысл                                     |
 | ------------------- | --------------- | ---------------- | ----------------------------------------- |
-| `motorPort`         | `Nullable<number>` | `null`        | явный порт; `null` — автоопределение      |
+| `motorPort`         | `Nullable<number>` | `null`        | явный порт; `null` — автоопределение; в UI не редактируется |
 | `defaultPower`      | `number`        | `80`             | стартовая мощность слайдера               |
 | `minPower`          | `number`        | `20`             | нижний предел мощности                    |
 | `maxPower`          | `number`        | `100`            | верхний предел мощности                   |
+| `powerStep`         | `number`        | `5`              | шаг мощности для слайдера и джойстика     |
 | `rampStep`          | `number`        | `25`             | шаг ramp за тик                           |
 | `reversePause`      | `number`        | `250`            | пауза перед реверсом, мс                  |
 | `heartbeatInterval` | `number`        | `250`            | период повтора мощности, мс               |
 | `writeType`         | `BleWriteType`  | `withResponse`   | режим записи Output Command               |
 | `scanFilter`        | `BleScanFilter` | `hubName`        | фильтр сканирования по имени хаба         |
 
-Сеттеры нормализуют значения (`MIN_POWER ≤ minPower ≤ maxPower ≤ MAX_POWER`,
+Сеттеры нормализуют значения (`0 ≤ minPower ≤ maxPower ≤ MAX_POWER`,
 `defaultPower` внутри `minPower`–`maxPower`, `reversePause ≥ 0`) и не создают новый
 стейт, если значение не изменилось. Подъём `minPower` поднимает `defaultPower`,
 снижение `maxPower` — опускает.
+
+Ноль как `minPower` разрешён: дефолт `MIN_POWER` (20) — это особенность конкретного
+мотора, а не протокола, другие наборы работают и ниже. `maxPower` при этом может
+опускаться ниже `MIN_POWER`, если `minPower` уже снижен.
+
+### Что редактируется в UI
+
+`MotorSettingsPanel` (`features/motor-control/ui`) даёт пять числовых полей:
+`minPower` (0..`maxPower`), `maxPower` (`minPower`..`MAX_POWER`), `defaultPower`
+(`minPower`..`maxPower`), `powerStep` (1..`MAX_POWER`) и `rampStep` (1..`MAX_POWER`).
+`NumberInput` держит локальный
+черновик строки, коммитит в стор только целиком валидные значения, а на `blur`
+нормализует (`parseNumberInput`: обрезка, `isNumber`, округление, кламп). Изменения
+применяются на лету — `MotorService` подписан на `settingsStore`.
+
+`defaultPower` задаёт стартовую мощность слайдера: `MotorService.start()` применяет её
+при запуске, а изменение на лету переносит значение в `motorStore.power`, только пока
+мотор не в движении (`!MotorController.isRunning()`); работающий мотор продолжает
+текущую команду. Персистентности между запусками приложения нет — настройки живут
+в памяти до перезапуска.
+
+Не редактируются в UI: `motorPort` (определяется автоматически по Port Type, найденные
+порты показывает `MotorPortsBadge` в шапке), `reversePause`, `heartbeatInterval`,
+`writeType` и `scanFilter`. Они остаются в модели с дефолтами.
 
 ### `motorStore` (`src/features/motor-control/model/motorStore.ts`)
 
@@ -199,16 +255,17 @@ UI (компоненты фич и сущностей)
 - **Пауза реверса** (`reversePause`, по умолчанию 250 мс): при смене направления
   сначала отправляется стоп, затем мощность набирается в новом направлении.
 - **Ramp** (`rampStep`, по умолчанию 25): мощность меняется ступенями, без резких скачков.
-- **Нижний предел** (`minPower`, по умолчанию 20 = `MIN_POWER`): ниже мотор не идёт,
-  поэтому слайдер, кнопки и джойстик не отправляют мощность меньше этой; ноль остаётся
-  только командой остановки и плавного торможения. Поднимать минимум имеет смысл,
-  когда конкретный набор не тянет на минимальной мощности.
+- **Нижний предел** (`minPower`, по умолчанию 20 = `MIN_POWER`, допустим 0): ниже мотор
+  не идёт, поэтому слайдер, кнопки и джойстик не отправляют мощность меньше этой; ноль
+  остаётся только командой остановки и плавного торможения. Порог 20 — свойство
+  конкретного мотора, а не протокола: другие наборы работают и ниже, поэтому минимум
+  редактируется вплоть до нуля.
 - **Верхний предел** (`maxPower`, по умолчанию 100): слайдер, кнопки, джойстик и
   `setPower` ограничены этим значением.
 - **Настройки на ходу**: `MotorService` подписан на `settingsStore` — `rampStep` и
   `reversePause` применяются через `controller.configure`, `heartbeatInterval`
   перезапускает таймер, изменение `minPower`/`maxPower` подтягивает текущую мощность
-  в новые рамки.
+  в новые рамки, `defaultPower` обновляет `motorStore.power`, пока мотор не в движении.
 - **Очередь отправки**: хранится только последнее значение (`pending`), промежуточные
   ступени ramp схлопываются; после `await` подхватывается более свежее значение.
 - **Повторы**: одна команда отправляется до 3 раз (`MAX_SEND_ATTEMPTS`), потому что
@@ -226,7 +283,7 @@ UI (компоненты фич и сущностей)
 `src/features/motor-control/model/joystickPower.ts` переводит offset (-1..1) в знаковую
 мощность: мёртвая зона ±5 % (`JOYSTICK_DEAD_ZONE`) даёт 0, за её пределами мощность
 начинается с `minPower` из настроек (по умолчанию `MIN_POWER` = 20), линейно растёт
-до `maxPower` и округляется до `POWER_STEP` = 5.
+до `maxPower` и округляется до `powerStep` из настроек (по умолчанию `POWER_STEP` = 5).
 
 `motorActions.drive(signedPower)` → `MotorService.drive`: знак задаёт направление,
 модуль — целевую мощность (при необходимости поднимается до `minPower`);
@@ -326,11 +383,19 @@ buildTools 37.0.0, NDK 28.2.13676358, Node 22.11+.
 - **`org.gradle.java.home`.** Если путь в `gradle.properties` протух, Gradle падает
   с «Java home supplied is invalid». Предпочтительнее не фиксировать путь в проекте,
   а задавать `JAVA_HOME`.
+- **`react-native-screens` и `MainActivity`.** `MainActivity.onCreate` вызывает
+  `super.onCreate(null)`: без этого Android восстанавливает фрагменты экранов со старым
+  состоянием, и навигация после перезапуска ломается.
 - **`adb devices` пусто.** Проверьте кабель (режим передачи файлов, не «только
   зарядка»), «Отладку по USB» и подтверждение ключа на телефоне.
 - **Алиас `@/` не резолвится.** Настроен в `tsconfig.json` (`paths`),
   `babel.config.js` (`babel-plugin-module-resolver`), Jest (`moduleNameMapper`).
   После правок конфигов — Metro с `--reset-cache`.
+- **SVG не превращается в компонент.** Нужны все четыре части:
+  `react-native-svg-transformer` в `metro.config.js` (`svg` в `sourceExts`, не в
+  `assetExts`), `'.svg'` в `babel.config.js`, декларация в
+  `src/shared/ui/icons/svg.d.ts` и мок для Jest. После смены трансформера — Metro с
+  `--reset-cache`.
 - **Имя приложения.** `name` в `app.json` (`"BrickPilot"`) связан с
   `MainActivity.getMainComponentName()` и `AppRegistry.registerComponent` — менять
   нельзя. Ярлык на Android берётся из `strings.xml` (`app_name = "Brick Pilot"`);
@@ -349,8 +414,9 @@ npm test           # Jest
 ```
 
 Тесты покрывают `MotorController` (ramp, реверс, троттлинг, конфиг), `MotorService`
-(очередь, повторы, сброс по хабу, `drive`, настройки), `getJoystickPower`, `hubStore`,
-`settingsStore` и `motorStore`.
+(очередь, повторы, сброс по хабу, `drive`, настройки), `getJoystickPower`,
+`parseNumberInput`, `hubStore`, `settingsStore` и `motorStore`. `__tests__/App.test.tsx`
+рендерит приложение целиком, включая `RootNavigator`. SVG в тестах подменяются моком.
 
 ## Безопасность зависимостей
 
